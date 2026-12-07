@@ -132,6 +132,8 @@
     if (last.tilt != null) out.push(['📏', L('زاوية تثبيت الجهاز', 'Mount angle'), Math.round(last.tilt) + '°' + (last.tilt > 20 ? L(' — مائل', ' — tilted') : L(' — مستوٍ', ' — level'))]);
     if (last.mag != null) out.push(['🧲', L('التثبيت المغناطيسي', 'Magnetic mount'), last.mag > 300 ? L('مثبّت على معدن', 'On steel') : Math.round(last.mag) + ' µT']);
     if (last.ir_settling) out.push(['⏳', L('حساس الحرارة', 'Thermal sensor'), L('يستقر… القراءة معلّقة', 'Settling… reading held')]);
+    // light baseline is taken per connection, so demo values never leak into a real session
+    if (c.st.luxSrc !== c.st.source) { c.st.luxSrc = c.st.source; c.st.luxBase = null; }
     if (last.lux != null && c.st.luxBase == null) c.st.luxBase = last.lux;
     if (last.lux != null && c.st.luxBase != null && last.lux > c.st.luxBase * 4 + 50) out.push(['🔓', L('حماية الجهاز', 'Enclosure'), L('ضوء داخل العلبة — الغطاء مفتوح؟', 'Light inside — lid open?')]);
     if (last.rh != null) out.push(['💧', L('رطوبة بيئة التشغيل', 'Operating humidity'), Math.round(last.rh) + '%' + (last.rh > 70 ? L(' — خطر تآكل', ' — corrosion risk') : '')]);
