@@ -179,6 +179,9 @@
         </article>
       </div>`;
   }
+  // shared with features.js (report, guided inspection, voice alerts)
+  window.MXInsight = { ctx, limits, verdict, quality, forecast, findings, health, smart, mean,
+    recent: (c) => (c.st.readings || []).filter((r) => !r.backfill).slice(-30) };
   setInterval(render, 1000);
   document.addEventListener('visibilitychange', render);
 })();

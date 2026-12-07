@@ -1,8 +1,8 @@
 // MANTIS dashboard service worker: lets the app open without internet
 // (e.g. inside a plant) after the first visit. Network first, so a new
 // version is picked up as soon as the phone is online; cache as fallback.
-const CACHE = 'mantis-v11-mobile';
-const ASSETS = ['./', './index.html', './telemetry.js', './condition.js', './ai-data.js', './ai-ui.js', './design.css', './mantis-x.css', './insight.js', './demo-lab.js', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-maskable-512.png', './apple-touch-icon.png'];
+const CACHE = 'mantis-v12-features';
+const ASSETS = ['./', './index.html', './telemetry.js', './condition.js', './ai-data.js', './ai-ui.js', './design.css', './mantis-x.css', './insight.js', './demo-lab.js', './features.js', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-maskable-512.png', './apple-touch-icon.png'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ASSETS)).then(() => self.skipWaiting()));
