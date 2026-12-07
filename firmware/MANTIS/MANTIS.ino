@@ -1,9 +1,9 @@
 // ============================================================================
 //  MANTIS - Multimodal Autonomous Non-Invasive Technical Inspection System
-//  Firmware for Arduino Nano 33 BLE Sense Rev1 (nRF52840)            v1.1.1
+//  Firmware for Arduino Nano 33 BLE Sense Rev1 (nRF52840)            v1.3.0
 // ----------------------------------------------------------------------------
-//  Every analysis window (1024 accelerometer samples, ~1.08 s) the device
-//  measures and publishes:
+//  Thermal telemetry is published every 100 ms (best effort). Vibration and
+//  other sensors update per analysis window (1024 samples, ~1.1 s):
 //    vibration  LSM9DS1 accelerometer @ 952 Hz, 1024-point FFT per axis:
 //               velocity RMS 10-475 Hz (mm/s) + ISO 10816 zone, acceleration
 //               RMS / peak, dominant frequency, 64-band velocity spectrum
@@ -14,7 +14,7 @@
 //
 //  Outputs
 //    BLE  service 4d414e54-4953-4e53-5045-435400000000 (see BLE PROTOCOL)
-//    USB  one JSON line per window @ 115200 baud; lines starting with '#'
+//    USB  one JSON line per thermal update @ 115200 baud; lines starting with '#'
 //         are human-readable. Commands: "C1".."C4" (ISO class), "I" (identify),
 //         "M" (dump 4096 raw microphone samples as "#R" lines, for diagnostics)
 //  Libraries: ArduinoBLE (Library Manager); PDM and Wire come with the core.
@@ -23,8 +23,10 @@
 //   ...0001 vibration    read/notify 20 B
 //      u16 seq | u16 vel_rms 0.01 mm/s | u16 acc_rms mg | u16 acc_peak mg |
 //      u16 dom_freq 0.1 Hz | u16 dom_vel 0.01 mm/s | u16 piezo_peak mV |
-//      u16 piezo_rms mV | u16 piezo_impacts | u8 zone 1-4 = A-D (0 = none) |
-//      u8 flags (bit0 FIFO overrun, bits1-2 axis 0=X 1=Y 2=Z)
+//      u16 piezo_rms mV | u16 piezo_impacts | u8 zone 1-4 = A-D (0 = none/heavy mode) |
+//      u8 flags: bit0 FIFO overrun, bits1-2 axis, bit3 fresh analysis,
+//      bit4 accelerometer clipping, bit5 quality flags supported;
+//      bit7 indicates fresh-analysis flag support (older firmware omits it)
 //   ...0002 environment  read/notify 20 B
 //      u16 seq | i16 temp 0.01 C | u16 humidity 0.01 % | u16 pressure 0.1 hPa |
 //      i16 ir_object 0.01 C | i16 ir_ambient 0.01 C | i16 sound 0.1 dB(A) |
@@ -34,7 +36,7 @@
 //      u8 seq & 0xFF | u8 chunk 0-3 | u16 fs 0.1 Hz | 16 x u8 band
 //      band b (0-63) = velocity RMS over FFT bins K0 + 7b .. K0 + 7b + 6,
 //      encoded 40 * log10(v / 0.001 mm/s), 0 = below 1 um/s
-//   ...0004 control      write: [1, class 1-4] ISO 10816 class, [2] identify
+//   ...0004 control      write: [1, class 1-4] ISO 10816 class, [2] identify, [3, 0/1] industrial/heavy mode
 //   ...0005 info         read: "fw=..;board=..;n=1024;k0=11;bw=7"
 // ============================================================================
 
@@ -42,14 +44,44 @@
 #include <PDM.h>
 #include <Wire.h>
 #include <mbed.h>
+#include <atomic>
+#include <nrf_gpio.h>
 using namespace std::chrono_literals;
 
-#define FW_VERSION "1.1.1"
+#define FW_VERSION "1.3.0"
+
+const uint32_t TEMP_INTERVAL_MS = 100; // thermal telemetry at 10 Hz
+uint32_t thermalReadMs = 0, thermalGoodMs = 0;
+uint32_t analysisMs = 0, analysisSeq = 0;
+uint32_t thermalGoodCount = 0, thermalBadCount = 0, thermalRecoveries = 0;
+bool thermalWasInvalid = false;
+const float IR_SETTLE_C_PER_S = 0.15f;     // package temperature drift limit per second
+const uint32_t IR_SETTLE_HOLD_MS = 3000;   // keep withholding this long after drift stops
+bool irSettling = false;                   // object reading withheld (package not uniform)
+uint8_t thermalStatus = 0; // 0 absent, 1 valid, 2 I/O, 3 PEC, 4 range/error flag
+uint32_t serialCommandErrors = 0, bleBusyDrops = 0;
 
 // ---------------------------------------------------------------- settings --
+// Active buzzer module: signal D4; active LOW for the installed module.
+const int BUZZER_PIN = 4;
+const bool BUZZER_ACTIVE_HIGH = false;
+const bool BUZZER_ENABLED = false; // hold D4 HIGH: user-confirmed quiet state
+const float BUZZER_HOT_C = 60.0f; // configurable surface-temperature alert, not a diagnosis
+volatile bool buzzerOn = false;
+// The module runs from 5 V; a standard-drive 3.3 V HIGH leaves it faintly on.
+// Drive D4 with nRF52 high-drive (H0H1) and write the GPIO directly.
+static uint32_t buzzerNrfPin = 0;
+// Macro, not a function: Arduino inserts prototypes before the first function.
+#define buzzerWrite(high) nrf_gpio_pin_write(buzzerNrfPin, (high) ? 1 : 0)
+volatile bool buzzerMicWindow = false;
+uint32_t buzzerQuietSince = 0;
+bool buzzerDemo = false;
+uint32_t buzzerDemoStarted = 0;
+
 const bool  PIEZO_ENABLED   = false;  // set to true once the piezo disc is wired
 const int   PIEZO_PIN       = A0;
 const float PIEZO_IMPACT_MV = 300;    // impact = rising edge above this level
+bool heavyMode = true;               // no stationary-machine verdict for vehicle engines
 uint8_t isoClass = 2;                 // ISO 10816 machine class 1-4
 
 // ISO 10816-1 zone limits A/B, B/C, C/D in mm/s RMS
@@ -64,11 +96,14 @@ const float ISO_LIMITS[4][3] = {
 const uint8_t ADDR_LPS22HB  = 0x5C;   // internal bus (Wire1)
 const uint8_t ADDR_HTS221   = 0x5F;
 const uint8_t ADDR_LSM9DS1  = 0x6B;
+const uint8_t ADDR_LSM9DS1_M = 0x1E;   // magnetometer half of the LSM9DS1 (Wire1)
+const uint8_t ADDR_APDS9960 = 0x39;   // proximity / ambient light / colour (Wire1)
 const uint8_t ADDR_MLX90614 = 0x5A;   // external bus (Wire, A4/A5)
 
 bool hasHTS = false, hasLPS = false, hasIMU = false, hasMic = false, hasMLX = false;
+bool hasMag = false, hasAPDS = false;
 bool bleOk = false;
-
+TwoWire *mlxBus = &Wire;             // MLX90614 may be wired to either I2C bus
 // ------------------------------------------------------- vibration analysis --
 const int   FFT_N   = 1024;           // samples per window (power of 2)
 const int   K0      = 11;             // first FFT bin used (~10 Hz)
@@ -87,25 +122,31 @@ rtos::Thread imuThread(osPriorityAboveNormal, 4096);
 rtos::Mutex  wire1Lock;               // Wire1 is shared by the IMU thread and loop()
 const int RING_N = 1024;
 int16_t ring[RING_N][3];
-volatile uint32_t ringHead = 0, ringTail = 0;
-volatile bool imuOverrun = false;
+std::atomic<uint32_t> ringHead{0}, ringTail{0};
+std::atomic<bool> imuOverrun{false};
+std::atomic<uint32_t> imuIoErrors{0}, imuLastBatchMs{0};
 float fftRe[FFT_N], fftIm[FFT_N], hann[FFT_N];
 float twCos[FFT_N / 2], twSin[FFT_N / 2];
 float msv[FFT_N / 2], bestMsv[FFT_N / 2];  // velocity mean square per bin, (mm/s)^2
 
-volatile uint32_t fsSamples = 0, fsStartMs = 0;
+std::atomic<uint32_t> fsSamples{0};
 float fs = 952.0f;                    // measured accelerometer sample rate
 
 struct {
   float velRms = NAN, accRms = NAN, accPeak = NAN, domFreq = NAN, domVel = NAN;
   uint8_t zone = 0, axis = 0;
-  bool overrun = false;
+  bool overrun = false, clipped = false;
   uint8_t bands[BANDS] = {0};
 } vib;
 
 // ------------------------------------------------------------ environment --
 struct {
   float temp = NAN, rh = NAN, hPa = NAN, irObj = NAN, irAmb = NAN, sound = NAN;
+  // Extra on-board sensors (USB JSON only; BLE packet layout unchanged):
+  float tilt = NAN;     // deg between the device Z axis and gravity (mount orientation)
+  float magUT = NAN;    // magnetic field magnitude, uT (mount on steel / motor field)
+  float lux = NAN;      // APDS9960 clear-channel light, relative counts (enclosure opened)
+  int16_t prox = -1;    // APDS9960 proximity 0..255 (object/surface in front of sensor)
 } env;
 
 float htsT0, htsT1, htsH0, htsH1;
@@ -156,10 +197,12 @@ BLEStringCharacteristic infoChar(MANTIS_UUID("0005"), BLERead, 96);
 // Notifications go out one per loop pass: a write can wait for a free
 // controller buffer, and a burst of six would stall the accelerometer FIFO
 uint8_t txVib[20], txEnv[20], txSpec[4][20];
+bool txHasSpectrum = false;
 int8_t  txNext = -1;                  // -1 idle, 0 vib, 1 env, 2-5 spectrum chunks
 
 uint16_t seq = 0;
 uint32_t identifyUntil = 0;
+bool identifyActive = false;
 uint32_t procMs = 0;
 
 // ============================================================ I2C helpers ===
@@ -179,13 +222,22 @@ bool readRegs(TwoWire &bus, uint8_t addr, uint8_t reg, uint8_t *buf, uint8_t n) 
   bus.beginTransmission(addr);
   bus.write(reg);
   if (bus.endTransmission(false) != 0) return false;
-  if (bus.requestFrom(addr, n) != n) return false;
+  if (bus.requestFrom(addr, n) != n) {
+    while (bus.available()) bus.read();
+    return false;
+  }
   for (uint8_t i = 0; i < n; i++) buf[i] = bus.read();
   return true;
 }
 
+bool sensorIdentity(TwoWire &bus, uint8_t addr, uint8_t expected) {
+  uint8_t id = 0;
+  return readRegs(bus, addr, 0x0F, &id, 1) && id == expected;
+}
+
 // ================================================================ sensors ===
 bool initIMU() {
+  if (!sensorIdentity(Wire1, ADDR_LSM9DS1, 0x68)) return false;
   if (!writeReg(Wire1, ADDR_LSM9DS1, 0x22, 0x05)) return false;  // CTRL_REG8: soft reset
   delay(10);
   writeReg(Wire1, ADDR_LSM9DS1, 0x22, 0x44);  // block data update + auto-increment
@@ -207,7 +259,17 @@ void imuTask() {
     int n = 0;
     if (readRegs(Wire1, ADDR_LSM9DS1, 0x2F, &src, 1)) {
       n = src & 0x3F;
-      if (n > 0 && !readRegs(Wire1, ADDR_LSM9DS1, 0x28, b, n * 6)) n = 0;
+      if (n > 32) { // malformed FIFO status must never overrun b[192]
+        imuIoErrors.fetch_add(1);
+        imuOverrun = true;
+        n = 0;
+      }
+      if (n > 0 && !readRegs(Wire1, ADDR_LSM9DS1, 0x28, b, n * 6)) {
+        imuIoErrors.fetch_add(1);
+        n = 0;
+      }
+    } else {
+      imuIoErrors.fetch_add(1);
     }
     wire1Lock.unlock();
     if (src & 0x40) imuOverrun = true;
@@ -223,9 +285,9 @@ void imuTask() {
       ring[ringHead][2] = (int16_t)(s[5] << 8 | s[4]);
       ringHead = next;
     }
-    if (n > 0) {  // sample-rate clock starts at the first batch
-      if (fsStartMs == 0) fsStartMs = millis();
-      else fsSamples += n;
+    if (n > 0) {
+      fsSamples.fetch_add(n);
+      imuLastBatchMs = millis();
     }
     rtos::ThisThread::sleep_for(10ms);
   }
@@ -243,6 +305,7 @@ void pollIMU() {
 }
 
 bool initHTS221() {
+  if (!sensorIdentity(Wire1, ADDR_HTS221, 0xBC)) return false;
   uint8_t c[16];
   if (!readRegs(Wire1, ADDR_HTS221, 0x30 | 0x80, c, 16)) return false;  // 0x80 = auto-increment
   htsH0 = c[0] / 2.0f;
@@ -253,12 +316,16 @@ bool initHTS221() {
   htsH1out = (int16_t)(c[11] << 8 | c[10]);
   htsT0out = (int16_t)(c[13] << 8 | c[12]);
   htsT1out = (int16_t)(c[15] << 8 | c[14]);
+  if (htsH1out == htsH0out || htsT1out == htsT0out) return false;
   return writeReg(Wire1, ADDR_HTS221, 0x20, 0x85);  // power on, BDU, 1 Hz continuous
 }
 
 void readHTS221() {
   uint8_t b[4];
-  if (!readRegs(Wire1, ADDR_HTS221, 0x28 | 0x80, b, 4)) return;
+  if (!readRegs(Wire1, ADDR_HTS221, 0x28 | 0x80, b, 4)) {
+    env.temp = env.rh = NAN;
+    return;
+  }
   int16_t hOut = (int16_t)(b[1] << 8 | b[0]);
   int16_t tOut = (int16_t)(b[3] << 8 | b[2]);
   env.temp = htsT0 + (tOut - htsT0out) * (htsT1 - htsT0) / (float)(htsT1out - htsT0out);
@@ -266,42 +333,128 @@ void readHTS221() {
 }
 
 bool initLPS22HB() {
+  if (!sensorIdentity(Wire1, ADDR_LPS22HB, 0xB1)) return false;
   if (!writeReg(Wire1, ADDR_LPS22HB, 0x11, 0x10)) return false;  // CTRL_REG2: auto-increment
   return writeReg(Wire1, ADDR_LPS22HB, 0x10, 0x12);              // CTRL_REG1: 1 Hz, BDU
 }
 
 void readLPS22HB() {
   uint8_t b[3];
-  if (!readRegs(Wire1, ADDR_LPS22HB, 0x28, b, 3)) return;
+  if (!readRegs(Wire1, ADDR_LPS22HB, 0x28, b, 3)) { env.hPa = NAN; return; }
   env.hPa = (((int32_t)b[2] << 16) | ((int32_t)b[1] << 8) | b[0]) / 4096.0f;
+  if (env.hPa < 260 || env.hPa > 1260) env.hPa = NAN;
 }
 
-// MLX90614 RAM register (0x06 = ambient, 0x07 = object)
+uint32_t mlxPecErrors = 0, mlxRangeErrors = 0, mlxIoErrors = 0;
+uint8_t mlxCRC(const uint8_t *bytes, uint8_t n) {
+  uint8_t crc = 0;
+  for (uint8_t i = 0; i < n; i++) {
+    crc ^= bytes[i];
+    for (uint8_t bit = 0; bit < 8; bit++)
+      crc = (crc & 0x80) ? (crc << 1) ^ 0x07 : crc << 1;
+  }
+  return crc;
+}
 bool readMLX(uint8_t reg, float &tempC) {
   uint8_t b[3];
-  if (!readRegs(Wire, ADDR_MLX90614, reg, b, 3)) return false;
-  uint16_t raw = b[0] | (uint16_t)b[1] << 8;  // b[2] = PEC
-  if (raw & 0x8000) return false;             // error flag
-  tempC = raw * 0.02f - 273.15f;
+  bool internal = mlxBus == &Wire1;
+  if (internal) wire1Lock.lock();
+  bool ok = readRegs(*mlxBus, ADDR_MLX90614, reg, b, 3);
+  if (internal) wire1Lock.unlock();
+  if (!ok) { mlxIoErrors++; thermalStatus = 2; return false; }
+  const uint8_t packet[] = {uint8_t(ADDR_MLX90614 << 1), reg,
+    uint8_t((ADDR_MLX90614 << 1) | 1), b[0], b[1]};
+  if (mlxCRC(packet, sizeof(packet)) != b[2]) { mlxPecErrors++; thermalStatus = 3; return false; }
+  uint16_t raw = b[0] | (uint16_t)b[1] << 8;
+  if (raw & 0x8000) { mlxRangeErrors++; thermalStatus = 4; return false; }
+  float value = raw * 0.02f - 273.15f;
+  // Reject out-of-spec values, never clamp or offset corrupt measurements.
+  float lo = reg == 0x06 ? -40.0f : -70.0f;
+  float hi = reg == 0x06 ? 125.0f : 380.0f;
+  if (!isfinite(value) || value < lo || value > hi) { mlxRangeErrors++; thermalStatus = 4; return false; }
+  tempC = value;
   return true;
 }
 
+// Read-only diagnostic: EEPROM is never written. Repeat T to check stability.
+void thermalDiagnostic() {
+  const uint8_t regs[] = {0x06, 0x07, 0x24, 0x25, 0x2E, 0x3C, 0x3D, 0x3E, 0x3F};
+  Serial.print("#T bus="); Serial.println(mlxBus == &Wire ? "Wire A4/A5" : "Wire1");
+  for (uint8_t reg : regs) {
+    uint8_t b[3] = {0};
+    bool internal = mlxBus == &Wire1;
+    if (internal) wire1Lock.lock();
+    bool ok = readRegs(*mlxBus, ADDR_MLX90614, reg, b, 3);
+    if (internal) wire1Lock.unlock();
+    const uint8_t packet[] = {uint8_t(ADDR_MLX90614 << 1), reg,
+      uint8_t((ADDR_MLX90614 << 1) | 1), b[0], b[1]};
+    Serial.print("#T reg=0x"); Serial.print(reg, HEX);
+    Serial.print(" ok="); Serial.print(ok);
+    Serial.print(" raw=0x"); Serial.print(uint16_t(b[0] | uint16_t(b[1]) << 8), HEX);
+    Serial.print(" pec_ok="); Serial.print(ok && mlxCRC(packet, sizeof(packet)) == b[2]);
+    if (reg == 0x06 || reg == 0x07) {
+      Serial.print(" c="); Serial.print((b[0] | uint16_t(b[1]) << 8) * 0.02f - 273.15f);
+    }
+    Serial.println();
+  }
+}
+
 void readMLX90614() {
-  if (!hasMLX) {  // hot-plug: look for it every 5 s
-    if (millis() - lastMlxProbe < 5000) return;
+  if (!hasMLX) {
+    env.irObj = env.irAmb = NAN;
+    thermalStatus = 0;
+    if (millis() - lastMlxProbe < 1000) return;
     lastMlxProbe = millis();
+    // This device uses MLX90614 on A4/A5 only. Never reinterpret a floating D3
+    // as a different sensor or share the 400 kHz internal IMU bus with SMBus.
     if (!probe(Wire, ADDR_MLX90614)) return;
+    mlxBus = &Wire;
     hasMLX = true;
     mlxFails = 0;
   }
-  float o, a;
-  if (readMLX(0x07, o) && readMLX(0x06, a)) {
-    env.irObj = o;
-    env.irAmb = a;
+  float o = 0, a = 0;
+  uint8_t good = 0;
+  for (uint8_t i = 0; i < 3; i++) {
+    float oi, ai;
+    if (readMLX(0x07, oi) && readMLX(0x06, ai)) {
+      o += oi;
+      a += ai;
+      good++;
+      break; // one verified pair per 100 ms; retry only on a failed transaction
+    }
+    delay(2);
+  }
+  if (good >= 1) {
+    env.irObj = o / good;
+    env.irAmb = a / good;
+    // Thermal-gradient guard. The MLX90614 assumes a uniform package
+    // temperature; touching it or holding something hot/cold close heats or
+    // cools the can unevenly and the object reading swings tens of degrees
+    // (measured: finger 33 C read 51 C, ice read -62 C). Compare the package
+    // (ambient) temperature with its value ~1 s ago; while it moves faster
+    // than IR_SETTLE_C_PER_S, and for IR_SETTLE_HOLD_MS after, withhold the
+    // object reading (null over USB/BLE) instead of reporting a false value.
+    static float ambHist[10];
+    static uint8_t ambIdx = 0, ambFill = 0;
+    static uint32_t settleUntil = 0;
+    const float ambOld = ambHist[ambIdx];
+    ambHist[ambIdx] = env.irAmb;
+    ambIdx = (ambIdx + 1) % 10;
+    if (ambFill < 10) ambFill++;
+    else if (fabsf(env.irAmb - ambOld) > IR_SETTLE_C_PER_S) settleUntil = millis() + IR_SETTLE_HOLD_MS;
+    irSettling = (int32_t)(settleUntil - millis()) > 0;
+    if (irSettling) env.irObj = NAN;
+    if (thermalWasInvalid) thermalRecoveries++;
+    thermalWasInvalid = false;
+    thermalStatus = 1;
+    thermalGoodMs = millis();
+    thermalGoodCount++;
     mlxFails = 0;
-  } else if (++mlxFails >= 3) {
-    hasMLX = false;
-    env.irObj = env.irAmb = NAN;
+  } else {
+    thermalBadCount++;
+    thermalWasInvalid = true;
+    env.irObj = env.irAmb = NAN; // do not present stale data as a fresh read
+    if (++mlxFails >= 3) hasMLX = false;
   }
 }
 
@@ -351,6 +504,9 @@ void onPDMdata() {
     float y = biquadRun(aw[1], biquadRun(aw[0], micBuf[i])) * awGain;
     s += y * y;
   }
+  // Discard the entire sound-level window if it includes our own alarm,
+  // including 500 ms of acoustic/filter settling after the last pulse.
+  if (buzzerOn || millis() - buzzerQuietSince < 500) buzzerMicWindow = true;
   if (micSettle > 0) {
     micSettle = micSettle > (uint32_t)n ? micSettle - n : 0;
     return;
@@ -362,11 +518,13 @@ void onPDMdata() {
 void readMic() {
   noInterrupts();
   float s = micSumSq;
+  bool contaminated = buzzerMicWindow;
+  buzzerMicWindow = false;
   uint32_t n = micCount;
   micSumSq = 0;
   micCount = 0;
   interrupts();
-  env.sound = (n > 0 && s > 0) ? 10.0f * log10f(s / n / (32768.0f * 32768.0f)) + MIC_REF_DB + MIC_CAL_DB : NAN;
+  env.sound = (!contaminated && n > 0 && s > 0) ? 10.0f * log10f(s / n / (32768.0f * 32768.0f)) + MIC_REF_DB + MIC_CAL_DB : NAN;
 }
 
 void pollPiezo() {
@@ -454,16 +612,24 @@ float analyzeAxis(const float *buf, float mean, float *out) {
 }
 
 void processVibration() {
-  vib.overrun = imuOverrun;
-  if (imuOverrun) overrunCount++;
-  imuOverrun = false;
+  vib.overrun = imuOverrun.exchange(false);
+  if (vib.overrun) overrunCount++;
 
-  if (fsSamples > 3000) {
-    float measured = fsSamples * 1000.0f / (millis() - fsStartMs);
+  // A rolling clock keeps sample-rate precision and survives millis rollover.
+  static uint32_t previousMs = 0, previousSamples = 0;
+  const uint32_t now = millis(), samples = fsSamples.load();
+  if (!previousMs) { previousMs = now; previousSamples = samples; }
+  if (now - previousMs >= 3000) {
+    float measured = (samples - previousSamples) * 1000.0f / (now - previousMs);
     if (measured > 850 && measured < 1050) fs = measured;
+    previousMs = now;
+    previousSamples = samples;
   }
 
   float *bufs[3] = {bufX, bufY, bufZ};
+  vib.clipped = false;
+  for (int a = 0; a < 3; a++) for (int i = 0; i < FFT_N; i++)
+    if (fabsf(bufs[a][i]) >= 3.9f) vib.clipped = true; // near +/-4g input rail, before DC removal
   float mean[3];
   for (int a = 0; a < 3; a++) {
     float s = 0;
@@ -520,24 +686,75 @@ void processVibration() {
   vib.zone = vib.velRms < lim[0] ? 1 : vib.velRms < lim[1] ? 2 : vib.velRms < lim[2] ? 3 : 4;
 }
 
+// ---- LSM9DS1 magnetometer: +/-16 gauss so the enclosure's mount magnets
+// do not saturate it; 0.58 mgauss/LSB = 0.058 uT/LSB.
+bool initMag() {
+  if (!sensorIdentity(Wire1, ADDR_LSM9DS1_M, 0x3D)) return false;
+  writeReg(Wire1, ADDR_LSM9DS1_M, 0x20, 0x7C);  // CTRL_REG1_M: temp comp, XY ultra-high perf, 80 Hz
+  writeReg(Wire1, ADDR_LSM9DS1_M, 0x21, 0x60);  // CTRL_REG2_M: +/-16 gauss
+  writeReg(Wire1, ADDR_LSM9DS1_M, 0x23, 0x0C);  // CTRL_REG4_M: Z ultra-high perf
+  writeReg(Wire1, ADDR_LSM9DS1_M, 0x24, 0x40);  // CTRL_REG5_M: block data update
+  return writeReg(Wire1, ADDR_LSM9DS1_M, 0x22, 0x00);  // CTRL_REG3_M: continuous
+}
+void readMag() {
+  uint8_t b[6];
+  if (!readRegs(Wire1, ADDR_LSM9DS1_M, 0x28 | 0x80, b, 6)) { env.magUT = NAN; return; }
+  const float k = 0.058f;
+  const float x = (int16_t)(b[1] << 8 | b[0]) * k, y = (int16_t)(b[3] << 8 | b[2]) * k, z = (int16_t)(b[5] << 8 | b[4]) * k;
+  env.magUT = sqrtf(x * x + y * y + z * z);
+}
+
+// ---- APDS9960: proximity + clear light. ~100 ms ALS integration.
+bool initAPDS() {
+  uint8_t id = 0;
+  if (!readRegs(Wire1, ADDR_APDS9960, 0x92, &id, 1) || (id != 0xAB && id != 0x9C && id != 0xA8)) return false;
+  writeReg(Wire1, ADDR_APDS9960, 0x80, 0x00);   // ENABLE off while configuring
+  writeReg(Wire1, ADDR_APDS9960, 0x81, 0xDB);   // ATIME: 37 cycles (~100 ms)
+  writeReg(Wire1, ADDR_APDS9960, 0x8F, 0x01);   // CONTROL: ALS gain 4x, LED 100 mA
+  writeReg(Wire1, ADDR_APDS9960, 0x8E, 0x87);   // PPULSE: 8 pulses
+  return writeReg(Wire1, ADDR_APDS9960, 0x80, 0x07);  // PON | AEN | PEN
+}
+void readAPDS() {
+  uint8_t b[2], p = 0;
+  env.lux = readRegs(Wire1, ADDR_APDS9960, 0x94, b, 2) ? float(b[0] | b[1] << 8) : NAN;
+  env.prox = readRegs(Wire1, ADDR_APDS9960, 0x9C, &p, 1) ? p : -1;
+}
+
+// ---- Tilt from the gravity component of the latest ~64 accelerometer samples
+// (read-only peek at the ring; the analysis consumer is unaffected).
+void computeTilt() {
+  if (!hasIMU) { env.tilt = NAN; return; }
+  const uint32_t head = ringHead.load();
+  double sx = 0, sy = 0, sz = 0;
+  for (int i = 1; i <= 64; i++) {
+    const uint32_t k = (head + RING_N - i) % RING_N;
+    sx += ring[k][0]; sy += ring[k][1]; sz += ring[k][2];
+  }
+  const double g = sqrt(sx * sx + sy * sy + sz * sz);
+  env.tilt = g > 0 ? float(acos(fabs(sz) / g) * 57.29578) : NAN;
+}
+
 void readEnvironment() {
   wire1Lock.lock();
   if (hasHTS) readHTS221();
   if (hasLPS) readLPS22HB();
+  if (hasMag) readMag();
+  if (hasAPDS) readAPDS();
   wire1Lock.unlock();
+  if (!isfinite(env.temp) || env.temp < -40 || env.temp > 120) env.temp = NAN;
+  computeTilt();
   if (hasMic) readMic();
-  readMLX90614();
   takePiezo();
 }
 
 // ================================================================ outputs ===
 uint16_t u16(float v) {
-  if (isnan(v)) return 0xFFFF;
+  if (!isfinite(v) || v < 0 || v > 65534) return 0xFFFF;
   return (uint16_t)constrain(v + 0.5f, 0.0f, 65534.0f);
 }
 
 int16_t i16(float v) {
-  if (isnan(v)) return 0x7FFF;
+  if (!isfinite(v) || v < -32767 || v > 32766) return 0x7FFF;
   return (int16_t)lroundf(constrain(v, -32767.0f, 32766.0f));
 }
 
@@ -551,6 +768,10 @@ uint8_t sensorMask() {
 }
 
 void publishBLE() {
+  static uint32_t lastSpectrumAnalysis = 0, lastVibrationAnalysis = 0;
+  if (txNext >= 0) { bleBusyDrops++; return; }
+  txHasSpectrum = BLE.connected() && analysisSeq != lastSpectrumAnalysis;
+  if (txHasSpectrum) lastSpectrumAnalysis = analysisSeq;
   uint8_t *p = txVib;
   put16(p, seq);
   put16(p + 2, u16(vib.velRms * 100));
@@ -561,8 +782,9 @@ void publishBLE() {
   put16(p + 12, u16(pzPeakOut));
   put16(p + 14, u16(pzRmsOut));
   put16(p + 16, PIEZO_ENABLED ? (uint16_t)(pzImpactsOut > 65534 ? 65534 : pzImpactsOut) : 0xFFFF);
-  p[18] = vib.zone;
-  p[19] = vib.overrun | vib.axis << 1;
+  p[18] = heavyMode ? 0 : vib.zone; // no stationary ISO verdict in vehicle mode
+  p[19] = vib.overrun | vib.axis << 1 | 0x80 | 0x20 | (vib.clipped ? 0x10 : 0) | (analysisSeq != lastVibrationAnalysis ? 0x08 : 0);
+  lastVibrationAnalysis = analysisSeq;
 
   uint32_t up = millis() / 1000;
   p = txEnv;
@@ -594,7 +816,8 @@ void sendPendingBLE() {
   if (txNext == 0) vibChar.writeValue(txVib, 20);
   else if (txNext == 1) envChar.writeValue(txEnv, 20);
   else if (BLE.connected()) specChar.writeValue(txSpec[txNext - 2], 20);
-  txNext = (txNext < 5 && (txNext < 1 || BLE.connected())) ? txNext + 1 : -1;
+  const int8_t last = txHasSpectrum && BLE.connected() ? 5 : 1;
+  txNext = txNext < last ? txNext + 1 : -1;
 }
 
 // The line is built in RAM and sent with one write: many small USB writes
@@ -605,26 +828,53 @@ void jsonNum(const char *key, float v, int dec) {
   json += ",\"";
   json += key;
   json += "\":";
-  if (isnan(v)) json += "null";
+  if (!isfinite(v)) json += "null";
   else json += String(v, dec);
+}
+
+void jsonUInt(const char *key, uint32_t value) {
+  json += ",\""; json += key; json += "\":"; json += String(value);
 }
 
 void publishSerial() {
   if (!Serial) return;
   json = "{\"seq\":";
   json += seq;
-  jsonNum("up", millis() / 1000, 0);
+  jsonUInt("up", millis() / 1000);
+  jsonUInt("ms", millis());
+  jsonUInt("ir_ms", thermalReadMs);
+  jsonUInt("ir_pec_errors", mlxPecErrors);
+  jsonUInt("ir_range_errors", mlxRangeErrors);
+  jsonUInt("ir_io_errors", mlxIoErrors);
+  jsonUInt("ir_status", thermalStatus);
+  jsonUInt("ir_settling", irSettling);
+  jsonUInt("ir_ok", thermalStatus == 1);
+  jsonUInt("ir_good", thermalGoodCount);
+  jsonUInt("ir_bad", thermalBadCount);
+  jsonUInt("ir_recoveries", thermalRecoveries);
+  jsonUInt("ir_age_ms", thermalGoodCount ? millis() - thermalGoodMs : UINT32_MAX);
+  jsonUInt("analysis_seq", analysisSeq);
+  jsonUInt("analysis_ms", analysisMs);
+  jsonUInt("imu_io_errors", imuIoErrors.load());
+  jsonUInt("imu_age_ms", millis() - imuLastBatchMs.load());
+  jsonUInt("cmd_errors", serialCommandErrors);
+  jsonUInt("ble_busy_drops", bleBusyDrops);
   jsonNum("vel", vib.velRms, 3);
   jsonNum("arms", vib.accRms * 1000, 1);
   jsonNum("apk", vib.accPeak * 1000, 1);
   jsonNum("f", vib.domFreq, 1);
   jsonNum("fv", vib.domVel, 3);
   jsonNum("axis", vib.axis, 0);
-  jsonNum("zone", vib.zone, 0);
+  jsonNum("zone", heavyMode ? 0 : vib.zone, 0);
+  jsonNum("iso_zone", vib.zone, 0); // reference only, not vehicle condition
   jsonNum("cls", isoClass, 0);
   jsonNum("t", env.temp, 2);
   jsonNum("rh", env.rh, 1);
   jsonNum("p", env.hPa, 1);
+  jsonNum("tilt", env.tilt, 1);
+  jsonNum("mag", env.magUT, 1);
+  jsonNum("lux", env.lux, 0);
+  jsonNum("prox", env.prox < 0 ? NAN : float(env.prox), 0);
   jsonNum("ir", env.irObj, 2);
   jsonNum("ira", env.irAmb, 2);
   jsonNum("snd", env.sound, 1);
@@ -633,8 +883,12 @@ void publishSerial() {
   jsonNum("pzi", PIEZO_ENABLED ? pzImpactsOut : NAN, 0);
   jsonNum("sens", sensorMask(), 0);
   jsonNum("fs", fs, 1);
-  jsonNum("ovr", overrunCount, 0);
-  jsonNum("proc", procMs, 0);
+  jsonUInt("ovr", overrunCount);
+  jsonUInt("overrun", vib.overrun);
+  jsonUInt("clipped", vib.clipped);
+  jsonUInt("quality_version", 1);
+  jsonUInt("heavy_mode", heavyMode);
+  jsonUInt("proc", procMs);
   jsonNum("ble", BLE.connected(), 0);
   json += ",\"spec\":[";
   for (int b = 0; b < BANDS; b++) {
@@ -643,6 +897,29 @@ void publishSerial() {
   }
   json += "]}\r\n";
   Serial.write((const uint8_t *)json.c_str(), json.length());
+}
+
+// Explicit diagnostic only: checks the real DSP/encoding code without
+// publishing synthetic readings or changing sensor calibration.
+void runSelfTest() {
+  const uint8_t crcVector[] = {'1','2','3','4','5','6','7','8','9'};
+  bool crcOk = mlxCRC(crcVector, sizeof(crcVector)) == 0xF4;
+  for (int i = 0; i < FFT_N; i++) bufX[i] = 0.4f;
+  float dc = analyzeAxis(bufX, 0.4f, msv);
+  const float frequency = fs * 128 / FFT_N;
+  for (int i = 0; i < FFT_N; i++)
+    bufX[i] = 0.4f + 0.01f * sinf(2 * PI * 128 * i / FFT_N);
+  float actual = analyzeAxis(bufX, 0.4f, msv);
+  float expected = 0.01f * G0 * 1000 / (2 * PI * frequency * sqrtf(2.0f));
+  bool fftOk = dc < 0.00001f && fabsf(actual / expected - 1) < 0.01f;
+  bool encodingOk = i16(NAN) == 0x7FFF && i16(38000) == 0x7FFF &&
+    i16(-1500) == -1500 && u16(NAN) == 0xFFFF && u16(-1) == 0xFFFF;
+  nSamples = 0; // discard the partial window touched by this explicit test
+  Serial.print("#V crc="); Serial.print(crcOk);
+  Serial.print(" fft="); Serial.print(fftOk);
+  Serial.print(" encoding="); Serial.print(encodingOk);
+  Serial.print(" measured="); Serial.print(actual, 6);
+  Serial.print(" expected="); Serial.println(expected, 6);
 }
 
 void printBanner() {
@@ -666,8 +943,15 @@ void printBanner() {
 
 // ====================================================== commands and LED ===
 void runCommand(uint8_t cmd, uint8_t arg) {
-  if (cmd == 1 && arg >= 1 && arg <= 4) isoClass = arg;
-  else if (cmd == 2) identifyUntil = millis() + 3000;
+  if (cmd == 1 && arg >= 1 && arg <= 4) {
+    isoClass = arg;
+    if (isfinite(vib.velRms)) {
+      const float *lim = ISO_LIMITS[isoClass - 1];
+      vib.zone = vib.velRms < lim[0] ? 1 : vib.velRms < lim[1] ? 2 : vib.velRms < lim[2] ? 3 : 4;
+    }
+  }
+  else if (cmd == 3 && arg <= 1) { heavyMode = arg; }
+  else if (cmd == 2) { identifyUntil = millis() + 3000; identifyActive = true; }
 }
 
 void onControl(BLEDevice, BLECharacteristic chr) {
@@ -679,17 +963,34 @@ void onControl(BLEDevice, BLECharacteristic chr) {
 void handleSerial() {
   static char line[16];
   static uint8_t len = 0;
-  while (Serial.available()) {
+  static bool overflow = false;
+  static uint32_t lastDiagnostic = 0;
+  uint8_t budget = 64; // command floods cannot monopolize acquisition
+  while (budget-- && Serial.available()) {
     char c = Serial.read();
     if (c == '\n' || c == '\r') {
       line[len] = 0;
-      if ((line[0] == 'C' || line[0] == 'c') && len >= 2) runCommand(1, line[1] - '0');
-      else if (line[0] == 'I' || line[0] == 'i') runCommand(2, 0);
-      else if ((line[0] == 'M' || line[0] == 'm') && rawFill < 0) rawFill = 0;
-      len = 0;
-    } else if (len < sizeof(line) - 1) {
+      if (overflow) serialCommandErrors++;
+      else if (len == 0) { /* CRLF or empty command */ }
+      else if ((line[0] == 'C' || line[0] == 'c') && len == 2 && line[1] >= '1' && line[1] <= '4') runCommand(1, line[1] - '0');
+      else if ((line[0] == 'H' || line[0] == 'h') && len == 2 && (line[1] == '0' || line[1] == '1')) runCommand(3, line[1] - '0');
+      else if ((line[0] == 'I' || line[0] == 'i') && len == 1) runCommand(2, 0);
+      else if ((line[0] == 'B' || line[0] == 'b') && len == 1) {
+        buzzerDemo = true; buzzerDemoStarted = millis();
+        Serial.println("#B demo: waiting, ready, warning, danger, quality, identify (4 s each)");
+      }
+      else if ((line[0] == 'T' || line[0] == 't') && len == 1) {
+        if (millis() - lastDiagnostic >= 1000) { lastDiagnostic = millis(); thermalDiagnostic(); }
+      }
+      else if ((line[0] == 'V' || line[0] == 'v') && len == 1) {
+        if (millis() - lastDiagnostic >= 1000) { lastDiagnostic = millis(); runSelfTest(); }
+      }
+      else if ((line[0] == 'M' || line[0] == 'm') && len == 1 && rawFill < 0) rawFill = 0;
+      else serialCommandErrors++;
+      len = 0; overflow = false;
+    } else if (len < sizeof(line) - 1 && !overflow) {
       line[len++] = c;
-    }
+    } else overflow = true;
   }
 }
 
@@ -699,19 +1000,15 @@ void setRGB(bool r, bool g, bool b) {  // RGB LED is active-low
   digitalWrite(LEDB, b ? LOW : HIGH);
 }
 
-// zone colour (blue = no data yet); solid when a phone/PC is connected,
-// short blink while advertising; white flashing = identify
+// Fixed status colour: blue = no data, green = good, yellow = warning,
+// red = danger, white = identify. No blinking.
 void updateLed() {
-  uint32_t now = millis();
-  if (now < identifyUntil) {
-    bool on = (now / 100) % 2;
-    setRGB(on, on, on);
+  if (identifyActive && (int32_t)(identifyUntil - millis()) > 0) {
+    setRGB(true, true, true);
     return;
   }
-  if (!BLE.connected() && now % 1500 > 150) {
-    setRGB(false, false, false);
-    return;
-  }
+  identifyActive = false;
+  if (heavyMode) { setRGB(vib.clipped || vib.overrun, vib.clipped || vib.overrun, !(vib.clipped || vib.overrun)); return; }
   switch (vib.zone) {
     case 1: case 2: setRGB(false, true, false); break;
     case 3:         setRGB(true, true, false); break;
@@ -720,8 +1017,74 @@ void updateLed() {
   }
 }
 
+// Active buzzers have a fixed pitch: distinguish states with pulse rhythms.
+// All timing is non-blocking and uses unsigned elapsed time (uptime wrap safe).
+void updateBuzzer() {
+  if (!BUZZER_ENABLED) {
+    buzzerWrite(!BUZZER_ACTIVE_HIGH);
+    return;
+  }
+  const uint32_t now = millis();
+  // 0 waiting, 1 ready (stationary A/B or vehicle data available),
+  // 2 warning, 3 danger, 4 invalid/poor measurement, 5 identify.
+  const bool fresh = hasIMU && analysisSeq > 0 &&
+    now - imuLastBatchMs.load() <= 2500 && isfinite(vib.velRms);
+  static bool hot = false;
+  const bool thermalFresh = thermalStatus == 1 && isfinite(env.irObj) &&
+    now - thermalGoodMs <= 1000;
+  hot = thermalFresh && env.irObj >= (hot ? BUZZER_HOT_C - 2.0f : BUZZER_HOT_C);
+  uint8_t state;
+  if (hot || (fresh && !heavyMode && vib.zone == 4)) state = 3;
+  else if ((!hasIMU || (analysisSeq > 0 && !fresh)) ||
+           (fresh && (vib.clipped || vib.overrun)) || thermalWasInvalid) state = 4;
+  else if (fresh && !heavyMode && vib.zone == 3) state = 2;
+  else if (identifyActive && (int32_t)(identifyUntil - now) > 0) state = 5;
+  else state = fresh ? 1 : 0;
+
+  // USB B auditions six rhythms, 3 seconds each plus a 1-second gap.
+  // Real danger preempts the audition; measurements and BLE keep running.
+  const uint32_t demoElapsed = now - buzzerDemoStarted;
+  if (buzzerDemo && (demoElapsed >= 24000 || state == 3)) {
+    buzzerDemo = false;
+    Serial.println(state == 3 ? "#B interrupted by danger" : "#B demo complete");
+  }
+  if (buzzerDemo) state = demoElapsed / 4000;
+
+  static uint8_t previous = 255;
+  static uint32_t started = 0;
+  if (state != previous) { previous = state; started = now; }
+  const uint32_t elapsed = buzzerDemo ? demoElapsed % 4000 : now - started;
+  bool on = false;
+  switch (state) {
+    case 0: on = elapsed % 10000 < 60; break; // waiting: short tick / 10 s
+    case 1: on = elapsed < 100; break;        // ready: one beep on entry
+    case 2: {                               // warning: double beep / 5 s
+      uint32_t t = elapsed % 5000;
+      on = t < 150 || (t >= 300 && t < 450); break;
+    }
+    case 3: on = elapsed % 1000 < 500; break; // danger: repeated long beep
+    case 4: {                               // quality: three ticks / 10 s
+      uint32_t t = elapsed % 10000;
+      on = t < 80 || (t >= 160 && t < 240) || (t >= 320 && t < 400); break;
+    }
+    case 5: on = elapsed % 300 < 80; break;  // identify: fast ticks
+  }
+  if (buzzerDemo && elapsed >= 3000) on = false;
+  if (on != buzzerOn) {
+    // Mark contamination before energizing the pin (PDM can interrupt here).
+    buzzerMicWindow = true;
+    buzzerOn = on;
+    if (!on) buzzerQuietSince = now;
+    buzzerWrite(on == BUZZER_ACTIVE_HIGH);
+  }
+}
+
 // ================================================================== main ===
 void setup() {
+  buzzerNrfPin = digitalPinToPinName(BUZZER_PIN);
+  nrf_gpio_pin_write(buzzerNrfPin, BUZZER_ACTIVE_HIGH ? 0 : 1);
+  nrf_gpio_cfg(buzzerNrfPin, NRF_GPIO_PIN_DIR_OUTPUT, NRF_GPIO_PIN_INPUT_DISCONNECT,
+               NRF_GPIO_PIN_NOPULL, NRF_GPIO_PIN_H0H1, NRF_GPIO_PIN_NOSENSE);
   pinMode(LED_BUILTIN, OUTPUT);
   digitalWrite(LED_BUILTIN, LOW);
   pinMode(LEDR, OUTPUT);
@@ -730,9 +1093,10 @@ void setup() {
   setRGB(false, false, true);
 
   Serial.begin(115200);
-  json.reserve(1024);
+  json.reserve(1536);
   analogReadResolution(12);
   Wire.begin();
+  Wire.setClock(50000); // conservative SMBus timing on external sensor wiring
   Wire1.begin();
   Wire1.setClock(400000);
   initTables();
@@ -740,6 +1104,8 @@ void setup() {
   hasHTS = probe(Wire1, ADDR_HTS221) && initHTS221();
   hasLPS = probe(Wire1, ADDR_LPS22HB) && initLPS22HB();
   hasIMU = probe(Wire1, ADDR_LSM9DS1) && initIMU();
+  hasMag = probe(Wire1, ADDR_LSM9DS1_M) && initMag();
+  hasAPDS = probe(Wire1, ADDR_APDS9960) && initAPDS();
   hasMLX = probe(Wire, ADDR_MLX90614);
   if (hasIMU) imuThread.start(imuTask);
 
@@ -773,7 +1139,8 @@ void setup() {
 
 void loop() {
   static bool wasConnected = false;
-  static uint32_t lastPublish = 0;
+  static uint32_t lastAnalysis = 0;
+  static uint32_t lastThermal = 0;
   static bool wasBleConnected = false;
   static uint32_t lastAdvertise = 0;
 
@@ -799,32 +1166,54 @@ void loop() {
   if (usb && !wasConnected) printBanner();
   wasConnected = usb;
 
-  if (rawFill == RAW_N) {  // dump the raw capture, 256 samples per '#R' line
-    for (int i = 0; i < RAW_N; i += 256) {
-      json = "#R ";
-      for (int j = i; j < i + 256; j++) {
-        if (j > i) json += ',';
-        json += rawMic[j];
-      }
-      json += "\r\n";
-      Serial.write((const uint8_t *)json.c_str(), json.length());
+  // Stream one small raw diagnostic chunk per loop, not a 4096-sample burst.
+  static int rawDumpAt = 0;
+  if (!usb && rawFill >= 0) { rawFill = -1; rawDumpAt = 0; }
+  if (usb && rawFill == RAW_N) {
+    json = "#R ";
+    const int end = min(rawDumpAt + 64, RAW_N);
+    for (int j = rawDumpAt; j < end; j++) {
+      if (j > rawDumpAt) json += ',';
+      json += rawMic[j];
     }
-    rawFill = -1;
+    json += "\r\n";
+    Serial.write((const uint8_t *)json.c_str(), json.length());
+    rawDumpAt = end;
+    if (rawDumpAt == RAW_N) { rawFill = -1; rawDumpAt = 0; }
   }
 
-  // publish once per analysis window (or once a second without an IMU)
-  bool windowReady = hasIMU ? nSamples >= FFT_N : millis() - lastPublish >= 1000;
-  if (!windowReady) return;
+  // Vibration retains its full 1024-sample window. Its latest result is
+  // reused in fast thermal packets; environmental sensors update per window.
+  bool windowReady = hasIMU ? nSamples >= FFT_N : millis() - lastAnalysis >= 1000;
+  if (windowReady) {
+    uint32_t t0 = millis();
+    if (hasIMU) {
+      processVibration();
+      nSamples = 0;
+    }
+    readEnvironment();
+    procMs = millis() - t0;
+    lastAnalysis = millis();
+    analysisMs = lastAnalysis;
+    analysisSeq++;
+  }
 
-  uint32_t t0 = millis();
-  if (hasIMU) {
-    processVibration();
+  if (hasIMU && millis() - imuLastBatchMs.load() > 2500) {
+    vib.velRms = vib.accRms = vib.accPeak = vib.domFreq = vib.domVel = NAN;
+    vib.zone = 0;
+    memset(vib.bands, 0, sizeof(vib.bands));
     nSamples = 0;
   }
-  readEnvironment();
-  seq++;
-  if (bleOk) publishBLE();
-  publishSerial();
-  procMs = millis() - t0;
-  lastPublish = millis();
+
+  // Start a thermal read every 100 ms independently of the FFT window.
+  // Long diagnostics or analysis can delay a tick; never emit catch-up bursts.
+  if (millis() - lastThermal >= TEMP_INTERVAL_MS) {
+    lastThermal = millis();
+    readMLX90614();
+    thermalReadMs = millis();
+    seq++;
+    if (bleOk) publishBLE();
+    publishSerial();
+  }
+  updateBuzzer();
 }

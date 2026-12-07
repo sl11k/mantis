@@ -491,10 +491,12 @@ dialog li { margin-bottom: 8px; }
   @page { margin: 14mm; }
 }
 </style>
+<link rel="stylesheet" href="design.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&display=swap">
+<link rel="stylesheet" href="mantis-x.css">
 </head>
 <body>
-<div class="chrome">
-  <header class="topbar">
+<aside class="sidebar" aria-label="MANTIS">
     <a class="brand" href="#live" data-nav="live">
       <svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true">
         <rect x="1" y="1" width="32" height="32" rx="9" fill="var(--btn-bg)"/>
@@ -502,6 +504,21 @@ dialog li { margin-bottom: 8px; }
       </svg>
       <div><strong>MANTIS</strong><span data-i18n="subtitle"></span></div>
     </a>
+  <div class="nav-caption" data-i18n="nav_caption"></div>
+  <nav class="tabs" id="tabs" data-i18n-aria="tabs_label">
+    <a href="#live" data-nav="live"><span class="ti"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h4l3-7 4 14 3-7h4"/></svg></span><span data-i18n="tab_live"></span></a>
+    <a href="#analysis" data-nav="analysis"><span class="ti"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h16M7 16v-4M12 16V6M17 16v-7"/></svg></span><span data-i18n="tab_analysis"></span></a>
+    <a href="#machines" data-nav="machines"><span class="ti"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 3h6v3H9zM9 11h6M9 15h4"/></svg></span><span data-i18n="tab_machines"></span><span class="badge-n" id="machBadge" hidden></span></a>
+    <a href="#device" data-nav="device"><span class="ti"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="2"/><path d="M10 3v4M14 3v4M10 17v4M14 17v4M3 10h4M3 14h4M17 10h4M17 14h4"/></svg></span><span data-i18n="tab_device"></span></a>
+  </nav>  <div class="sidebar-bottom">
+    <div class="field-label"><i></i><span data-i18n="field_console"></span></div>
+    <p data-i18n="sidebar_note"></p>
+    <div class="sidebar-foot"><span>ENGINE INTELLIGENCE</span><span>M / 01</span></div>
+  </div>
+</aside>
+<div class="chrome">
+  <header class="topbar">
+    <div class="topbar-context"><span class="context-mark">⌘</span><span data-i18n="workspace_label"></span><span class="slash">/</span><b id="contextTitle"></b></div>
     <span class="spacer"></span>
     <button class="live-mini" id="liveMini" hidden><span class="ic" aria-hidden="true"></span><span class="z"></span><span class="num v"></span><span class="u"></span></button>
     <button class="pill" id="connPill"><span class="dot" id="connDot"></span><span class="long" id="connText"></span><span class="short" id="connShort"></span></button>
@@ -513,33 +530,71 @@ dialog li { margin-bottom: 8px; }
       <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="7" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M9 2a7 7 0 0 1 0 14z" fill="currentColor"/></svg>
     </button>
   </header>
-  <nav class="tabs" id="tabs" data-i18n-aria="tabs_label">
-    <a href="#live" data-nav="live"><span class="ti"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h4l3-7 4 14 3-7h4"/></svg></span><span data-i18n="tab_live"></span></a>
-    <a href="#analysis" data-nav="analysis"><span class="ti"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h16M7 16v-4M12 16V6M17 16v-7"/></svg></span><span data-i18n="tab_analysis"></span></a>
-    <a href="#machines" data-nav="machines"><span class="ti"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 3h6v3H9zM9 11h6M9 15h4"/></svg></span><span data-i18n="tab_machines"></span><span class="badge-n" id="machBadge" hidden></span></a>
-    <a href="#device" data-nav="device"><span class="ti"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="2"/><path d="M10 3v4M14 3v4M10 17v4M14 17v4M3 10h4M3 14h4M17 10h4M17 14h4"/></svg></span><span data-i18n="tab_device"></span></a>
-  </nav>
+
 </div>
 
 <main>
+  <div class="page-heading">
+    <div><div class="eyebrow">MANTIS / FIELD CONSOLE</div><h1 id="pageTitle"></h1><p id="pageSubtitle"></p></div>
+    <div class="page-date"><strong id="workspaceDate"></strong><span data-i18n="local_workspace"></span></div>
+  </div>
+  <div class="overview" id="overview" aria-label="Overview"></div>
+
   <!-- ============================================================ live -->
   <section class="panel" data-tab="live">
+    <div class="workflow" id="workflow" aria-label="Inspection steps">
+      <div class="workflow-step" id="flowConnect"><span class="step-number">01</span><div><b data-i18n="flow_connect"></b><small data-i18n="flow_connect_sub"></small></div></div>
+      <div class="workflow-step" id="flowMachine"><span class="step-number">02</span><div><b data-i18n="flow_machine"></b><small data-i18n="flow_machine_sub"></small></div></div>
+      <div class="workflow-step" id="flowInspect"><span class="step-number">03</span><div><b data-i18n="flow_inspect"></b><small data-i18n="flow_inspect_sub"></small></div></div>
+    </div>
+
     <section class="card welcome" id="welcome">
-      <svg width="64" height="64" viewBox="0 0 34 34" aria-hidden="true">
-        <rect x="1" y="1" width="32" height="32" rx="9" fill="var(--btn-bg)"/>
-        <path d="M7 19.5h4l2.5-7 4 13 3-9 2 3H27" fill="none" stroke="var(--btn-ink)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
-      </svg>
-      <h1 data-i18n="empty_title"></h1>
-      <p class="intro" data-i18n="empty_intro"></p>
-      <div class="cta">
-        <button class="btn primary lg" data-act="ble" data-i18n="connect_ble"></button>
-        <div class="cta-row">
-          <button class="btn" data-act="usb" data-i18n="connect_usb"></button>
-          <button class="btn" data-act="demo" data-i18n="demo"></button>
+      <div class="welcome-grid">
+        <div class="welcome-copy">
+          <span class="welcome-kicker" data-i18n="welcome_kicker"></span>
+          <h2 data-i18n="empty_title"></h2>
+          <p class="intro" data-i18n="empty_intro"></p>
+          <div class="cta">
+            <button class="btn primary lg" data-act="usb" data-i18n="connect_usb"></button>
+            <button class="btn lg" data-act="ble" data-i18n="connect_ble"></button>
+          </div>
+          <div class="welcome-secondary"><button class="linkbtn" data-act="demo" data-i18n="try_workspace"></button><button class="linkbtn" data-act="help" data-i18n="not_showing"></button></div>
+          <p class="note" id="browserNote"></p>
         </div>
-        <button class="linkbtn" data-act="help" data-i18n="not_showing"></button>
+<div class="machine-visual" aria-hidden="true">
+ <span class="visual-label">NON-INVASIVE INSPECTION</span>
+ <svg class="engine" viewBox="0 0 460 300" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <ellipse cx="226" cy="246" rx="159" ry="18" fill="#abcabd" opacity=".22"/>
+  <g stroke="#6a8c80" stroke-width="1.5" stroke-linejoin="round">
+   <path d="M103 119 242 68 353 121 217 178Z" fill="#dce9e1"/>
+   <path d="M103 119 217 178 217 238 103 179Z" fill="#c8dbcf"/>
+   <path d="M217 178 353 121 353 185 217 238Z" fill="#b5d0c0"/>
+   <path d="M119 109 119 91 242 45 337 89 337 113 242 70Z" fill="#eaf3ec"/>
+   <path d="M119 91 215 136 337 89M215 136V155"/>
+   <path d="M140 93 243 55M161 103 264 65M183 113 285 75" stroke="#9bb6a6"/>
+   <path d="M133 143 133 177 151 187 151 153ZM169 162 169 196 187 206 187 172Z" fill="#a8c6b5"/>
+   <path d="M107 178 95 189 95 204 124 219 143 211M246 226 246 242 273 254 294 244 294 207" fill="#a3bfae"/>
+   <path d="M330 163 373 181 373 198 350 209 307 190" fill="#d5e5d9"/>
+   <ellipse cx="111" cy="195" rx="25" ry="32" transform="rotate(-25 111 195)" fill="#d4e5d8"/>
+   <ellipse cx="111" cy="195" rx="14" ry="19" transform="rotate(-25 111 195)" fill="#acc8b6"/>
+   <path d="M95 216 76 224 76 234 101 246 122 236 122 225" fill="#d5e6da"/>
+   <path d="M266 153 266 187M286 145 286 179M307 137 307 171" stroke="#89aa96"/>
+  </g>
+  <path d="M264 103 284 95 300 103 280 111Z" fill="#efb36f" stroke="#b48142"/>
+  <path d="M264 103V117L280 125V111M280 125 300 117V103" fill="#d99850" stroke="#b48142"/>
+  <path d="M282 96 282 44 370 44" stroke="#0c8971" stroke-width="1.5" stroke-dasharray="4 4"/>
+  <circle cx="282" cy="96" r="4" fill="#087f68"/><circle cx="282" cy="96" r="10" stroke="#087f68" opacity=".3"/>
+  <rect x="324" y="25" width="91" height="36" rx="7" fill="#fff" stroke="#c5dcd0"/>
+  <path d="M336 44H344L349 34L356 51L362 40L367 44H379" stroke="#118d72" stroke-width="1.8" stroke-linecap="round"/>
+  <text x="386" y="47" font-size="8" fill="#6b8b7e" font-family="sans-serif">IMU</text>
+  <path d="M125 151H57V99" stroke="#739e8c" stroke-dasharray="4 4"/>
+  <circle cx="125" cy="151" r="3" fill="#739e8c"/>
+  <text x="35" y="88" font-size="9" fill="#6b8b7e" font-family="sans-serif" letter-spacing="1">ENGINE BLOCK</text>
+ </svg>
+ <div class="visual-bottom"><span><i></i>SENSOR → INSIGHT → ACTION</span><span>MANTIS SYSTEM</span></div>
+</div>
       </div>
-      <p class="note" id="browserNote"></p>
+      <div class="welcome-bottom"><p data-i18n="welcome_bottom"></p>
       <details class="steps">
         <summary data-i18n="steps_title"></summary>
         <ol>
@@ -549,7 +604,13 @@ dialog li { margin-bottom: 8px; }
         </ol>
         <p class="note" data-i18n="empty_alt"></p>
       </details>
+      </div>
     </section>
+    <div class="benefits" id="welcomeBenefits">
+      <article class="benefit"><span class="benefit-number">01 / CONNECT</span><h3 data-i18n="benefit_connect"></h3><p data-i18n="benefit_connect_desc"></p></article>
+      <article class="benefit"><span class="benefit-number">02 / COMPARE</span><h3 data-i18n="benefit_compare"></h3><p data-i18n="benefit_compare_desc"></p></article>
+      <article class="benefit"><span class="benefit-number">03 / ACT</span><h3 data-i18n="benefit_act"></h3><p data-i18n="benefit_act_desc"></p></article>
+    </div>
 
     <div id="liveDash" hidden>
       <section class="card first-reading" id="firstReadingCard" hidden aria-labelledby="firstReadingTitle">
@@ -558,6 +619,16 @@ dialog li { margin-bottom: 8px; }
       </section>
 
       <div class="row hero">
+        <article class="card inspect" id="inspectCard" aria-labelledby="hInspect">
+          <div class="card-head"><div><h2 id="hInspect" data-i18n="inspect"></h2><p data-i18n="inspect_sub"></p></div></div>
+          <div class="pick">
+            <select id="machineSel" data-i18n-aria="machine"></select>
+            <button class="btn icon" id="btnAddMachine" data-i18n-title="add_machine">
+              <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M9 3v12M3 9h12" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+            </button>
+          </div>
+          <div id="inspectBody"></div>
+        </article>
         <article class="card live" id="heroCard" aria-labelledby="hCond">
           <div class="card-head"><div><h2 id="hCond" data-i18n="machine_condition"></h2><p id="condMachine"></p></div><span class="state-tag" id="runState"></span></div>
           <div id="zoneChip"></div>
@@ -570,18 +641,10 @@ dialog li { margin-bottom: 8px; }
             <select id="isoClass"></select>
           </div>
         </article>
-        <article class="card inspect" id="inspectCard" aria-labelledby="hInspect">
-          <div class="card-head"><div><h2 id="hInspect" data-i18n="inspect"></h2><p data-i18n="inspect_sub"></p></div></div>
-          <div class="pick">
-            <select id="machineSel" data-i18n-aria="machine"></select>
-            <button class="btn icon" id="btnAddMachine" data-i18n-title="add_machine">
-              <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M9 3v12M3 9h12" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
-            </button>
-          </div>
-          <div id="inspectBody"></div>
-        </article>
       </div>
 
+      <div id="liveAi"></div>
+      <div class="section-label"><h2 data-i18n="sensor_readings"></h2><p data-i18n="sensor_readings_desc"></p></div>
       <div class="row tiles live" id="tiles"></div>
     </div>
   </section>
@@ -620,7 +683,7 @@ dialog li { margin-bottom: 8px; }
           <aside class="hints-box" aria-labelledby="hHints">
             <h3 id="hHints" data-i18n="hints"></h3>
             <p class="note" id="rpmNote"></p>
-            <ul class="hints" id="liveHints"></ul>
+            <div id="liveHints"></div>
             <p class="disclaimer" data-i18n="hints_disc"></p>
           </aside>
         </div>
@@ -667,6 +730,7 @@ dialog li { margin-bottom: 8px; }
 
   <!-- ========================================================== device -->
   <section class="panel" data-tab="device" hidden>
+    <article class="card ai-settings"><div class="card-head"><div><h2 data-i18n="ai_service_title"></h2><p data-i18n="ai_service_desc"></p></div><span class="tag">Groq</span></div><p class="note" id="aiServiceState" role="status"></p><button class="btn" id="btnAiStatus" data-i18n="ai_service_refresh"></button></article>
     <div class="row two">
       <article class="card" aria-labelledby="hConn">
         <div class="card-head"><div><h2 id="hConn" data-i18n="connection"></h2></div></div>
@@ -677,6 +741,7 @@ dialog li { margin-bottom: 8px; }
           <button class="btn" data-act="demo" data-when="off" data-i18n="demo"></button>
           <button class="btn" data-act="disconnect" data-when="on" data-i18n="disconnect"></button>
           <button class="btn" id="btnIdentify" data-i18n="identify"></button>
+          <button class="btn" id="btnDiagnostics" data-i18n="diag_export"></button>
           <button class="btn" data-act="help" data-i18n="ble_help"></button>
         </div>
       </article>
@@ -715,6 +780,7 @@ dialog li { margin-bottom: 8px; }
       <ul class="events" id="events" aria-live="polite"></ul>
     </article>
   </section>
+  <footer class="app-footer"><span>MANTIS · EQUIPMENT CONDITION MONITORING</span><span data-i18n="footer_note"></span></footer>
 </main>
 
 <dialog id="bleHelp" aria-labelledby="hHelp">
@@ -741,6 +807,11 @@ dialog li { margin-bottom: 8px; }
     <div class="field"><label for="fName" data-i18n="f_name"></label><input id="fName" type="text" maxlength="60" autocomplete="off" data-i18n-ph="f_name_ph"></div>
     <div class="field"><label for="fLoc" data-i18n="f_loc"></label><input id="fLoc" type="text" maxlength="60" autocomplete="off" data-i18n-ph="f_loc_ph"></div>
     <div class="field"><label for="fCls" data-i18n="f_cls"></label><select id="fCls"></select></div>
+    <div class="field"><label for="fEngineModel" data-i18n="engine_model_label"></label><input id="fEngineModel" maxlength="120" placeholder="Cummins / Caterpillar / …"></div>
+    <div class="field"><label for="fEngineType" data-i18n="engine_type_label"></label><select id="fEngineType"><option value="unknown" data-i18n="engine_unknown"></option><option value="diesel" data-i18n="engine_diesel"></option><option value="petrol" data-i18n="engine_petrol"></option><option value="electric" data-i18n="engine_electric"></option></select></div>
+    <div class="field"><label for="fMode" data-i18n="form_mode"></label><select id="fMode"><option value="heavy">محرك مركبة / معدات ثقيلة — مرجع خاص / Vehicle engine</option><option value="industrial">آلة صناعية — مرجع ISO / Industrial machine</option></select></div>
+    <div class="field"><label for="fPoint" data-i18n="form_point"></label><input id="fPoint" maxlength="100" placeholder="كتلة المحرك، أمامي يمين، Z عمودي"></div>
+    <div class="field"><label for="fLoad" data-i18n="form_load"></label><input id="fLoad" maxlength="100" placeholder="ثابت، خمول، بدون حمل"></div>
     <div class="field"><label for="fRpm" data-i18n="f_rpm"></label><input id="fRpm" type="number" inputmode="numeric" min="60" max="30000" step="1" placeholder="1480"><small data-i18n="f_rpm_hint"></small></div>
     <div class="dlg-actions">
       <button type="button" class="btn" id="dlgMachineCancel" data-i18n="cancel"></button>
@@ -761,6 +832,10 @@ dialog li { margin-bottom: 8px; }
 <div class="toast" id="toast" role="alert" hidden></div>
 <div id="report" class="report"></div>
 
+<script src="telemetry.js"></script>
+<script src="condition.js"></script>
+<script src="ai-data.js"></script>
+<script src="ai-ui.js"></script>
 <script>
 'use strict';
 
@@ -779,10 +854,11 @@ const ISO = { 1: [0.71, 1.8, 4.5], 2: [1.12, 2.8, 7.1], 3: [1.8, 4.5, 11.2], 4: 
 const RUNNING_MM_S = 0.3;     // below this the machine is treated as stopped/quiet
 const DOMINANT_MIN = 0.05;    // mm/s - a weaker peak is just sensor noise
 const IR_LIMIT = 70;          // C - surface temperature alert
-const MAX_READINGS = 4000;    // ~70 min at one reading per 1.1 s
+const MAX_READINGS = 4000;    // bounded live history (~6.7 minutes at 10 Hz)
 const RISE_WARN = 0.25;       // +25 % over the machine's baseline is worth a look
 const RISE_SERIOUS = 1.0;     // doubled vibration is a serious change even inside zone B
 const STATUS = {
+  0: { key: '—', st: 'muted', icon: '?' },
   1: { key: 'A', st: 'good', icon: '✓' },
   2: { key: 'B', st: 'good', icon: '✓' },
   3: { key: 'C', st: 'warning', icon: '!' },
@@ -794,15 +870,55 @@ const TABS = ['live', 'analysis', 'machines', 'device'];
 // ---------------------------------------------------------------- i18n ---
 const I18N = {
   ar: {
+    engine_model_label:'نوع وموديل المحرك (إن كان معروفًا)', engine_type_label:'نوع المحرك', engine_unknown:'غير معروف', engine_diesel:'ديزل', engine_petrol:'بنزين', engine_electric:'كهربائي', ai_service_title:'خدمة تحليل الأعطال بالذكاء الاصطناعي', ai_service_desc:'تحليل فحص مسجل عبر Groq. المفتاح محفوظ على الخادم فقط.', ai_service_refresh:'تحديث حالة خدمة AI',
+    workspace_label: "مساحة العمل",
+    nav_caption: "مركز الفحص",
+    field_console: "مصمم للعمل الميداني",
+    sidebar_note: "من القياس إلى قرار أوضح. تابع كل معدة في سجل مستقل، وقارنها بمرجعها السليم.",
+    local_workspace: "البيانات محفوظة على هذا المتصفح",
+    welcome_kicker: "فحص دون تفكيك المعدة",
+    try_workspace: "استكشف الواجهة ببيانات تجريبية ←",
+    welcome_bottom: "جهاز واحد. سجل مستقل لكل معدة. مقارنة تحت نفس ظروف التشغيل.",
+    flow_connect: "توصيل الجهاز",
+    flow_connect_sub: "USB أو بلوتوث",
+    flow_machine: "اختيار المعدة",
+    flow_machine_sub: "السرعة والحمل ونقطة التثبيت",
+    flow_inspect: "الفحص والنتيجة",
+    flow_inspect_sub: "احفظ القياس وحدد الإجراء",
+    benefit_connect: "ثبّت الحساس. وابدأ القياس.",
+    benefit_connect_desc: "اربط MANTIS بمكان تثبيت واضح على المعدة، وتابع الاهتزاز والحرارة والصوت من مكان واحد.",
+    benefit_compare: "كل معدة لها مرجعها.",
+    benefit_compare_desc: "قارن المحرك بقياس سليم موثّق، بنفس السرعة والحمل ونقطة التثبيت. لا حكم موحّد على كل المحركات.",
+    benefit_act: "اعرف خطوتك التالية.",
+    benefit_act_desc: "مؤشر لحالة الاهتزاز، أولوية الفحص، ونقاط مقترحة للفني. مع توضيح ما تدعمه البيانات وما يحتاج تحققًا.",
+    sensor_readings: "قراءات الحساسات",
+    sensor_readings_desc: "قيم داعمة للفحص، وليست تشخيصًا منفردًا",
+    footer_note: "فحص مبدئي يدعم قرار الفني المسؤول",
+    page_live_title: "ابدأ بفهم حالة معدتك.",
+    page_live_desc: "وصّل MANTIS، اختر المعدة، وسجّل فحصًا تحت ظروف تشغيل واضحة.",
+    page_analysis_title: "تفاصيل وراء كل قراءة.",
+    page_analysis_desc: "استعرض طيف الاهتزاز واتجاه القياسات لتساعد الفني على فهم التغيّر.",
+    page_machines_title: "معداتك. وسجل كل فحص.",
+    page_machines_desc: "مرجع مستقل لكل معدة، وقياسات محفوظة لمتابعة تغيّر حالتها.",
+    page_device_title: "جهازك جاهز للميدان.",
+    page_device_desc: "إدارة الاتصال والحساسات وإعدادات الفحص والنسخ الاحتياطي.",
+    metric_machines: "المعدات المسجلة",
+    metric_inspections: "الفحوص المحفوظة",
+    metric_reference: "مراجع سليمة مؤكدة",
+    metric_device: "على هذا المتصفح",
+    form_point: "نقطة تثبيت الحساس واتجاهه",
+    form_load: "حالة التشغيل والحمل",
+    form_mode: "نوع المعدة وطريقة التقييم",
+
     subtitle: 'نظام الفحص الفني متعدد الحساسات',
-    tab_live: 'مباشر', tab_analysis: 'التحليل', tab_machines: 'المعدات', tab_device: 'الجهاز', tabs_label: 'أقسام التطبيق',
+    tab_live: 'مساحة الفحص', tab_analysis: 'تحليل القراءات', tab_machines: 'سجل المعدات', tab_device: 'الجهاز والإعدادات', tabs_label: 'أقسام التطبيق',
     connect: 'اتصال', connect_ble: 'اتصال بلوتوث', connect_usb: 'اتصال USB', demo: 'عرض تجريبي', disconnect: 'قطع الاتصال',
     theme: 'المظهر', language: 'اللغة',
     st_off: 'غير متصل', st_connecting: 'جارٍ الاتصال…', st_reconnecting: 'إعادة الاتصال…',
     st_ble: 'متصل عبر البلوتوث', st_usb: 'متصل عبر USB', st_demo: 'بيانات تجريبية', st_stale: 'لا توجد بيانات حديثة',
     sh_off: 'غير متصل', sh_connecting: 'يتصل…', sh_reconnecting: 'يعيد الاتصال…', sh_ble: 'بلوتوث', sh_usb: 'USB', sh_demo: 'تجريبي', sh_stale: 'متوقف',
-    empty_title: 'وصّل جهاز MANTIS لبدء الفحص',
-    empty_intro: 'تعرض حالة الآلة مباشرة: الاهتزاز والحرارة والصوت، وتحفظ قياسات كل آلة عشان تتابعها مع الوقت.',
+    empty_title: 'صورة أوضح عن محركك، من أول فحص.',
+    empty_intro: 'راقب الاهتزاز والحرارة والصوت، واحتفظ بسجل لكل معدة. ابدأ بتوصيل جهازك، ثم دع بيانات الفحص تساعدك في تحديد الخطوة التالية.',
     steps_title: 'خطوات التوصيل',
     empty_step1: 'شغّل الجهاز. اللمبة تومض كل ثانية ونص يعني أنه جاهز للاتصال.',
     empty_step2: 'اضغط «اتصال بلوتوث» واختر MANTIS من القائمة.',
@@ -816,7 +932,7 @@ const I18N = {
     first_done: '✓ اكتملت أول قراءة في {time}: الاهتزاز {vel} مم/ث، الصوت {snd} dB(A).',
     first_saved: 'تم حفظ أول قراءة من الجهاز.', first_row: 'أول قراءة',
     browser_ok: 'يعمل على Chrome أو Edge (كمبيوتر أو أندرويد).',
-    machine_condition: 'حالة الآلة', vel_label: 'سرعة الاهتزاز (RMS، من 10 هرتز فما فوق)',
+    machine_condition: 'نتيجة الفحص المباشر', vel_label: 'سرعة الاهتزاز (RMS، من 10 هرتز فما فوق)',
     zone: 'المنطقة',
     zoneA_t: 'جيد', zoneA_d: 'مستوى اهتزاز آلة جديدة أو بحالة ممتازة.',
     zoneB_t: 'مقبول', zoneB_d: 'مناسب للتشغيل المستمر بدون قيود.',
@@ -824,27 +940,36 @@ const I18N = {
     zoneD_t: 'خطر', zoneD_d: 'اهتزاز قد يسبب تلفاً. أوقف الآلة وافحصها.',
     no_data: 'بانتظار أول قراءة…',
     running: 'الآلة تعمل', idle: 'متوقفة أو هادئة',
-    iso_class: 'فئة الآلة (ISO 10816)',
+    h_heavy_impact_t: 'صدمات تستحق الفحص — ثقة منخفضة', h_heavy_impact_d: 'معامل القمة مرتفع مع زيادة الاهتزاز. افحص تثبيت الحساس وقواعد المحرك والمثبتات ثم التزييت والملحقات عند الفني؛ الاحتراق نفسه قد يولّد صدمات، ولا يثبت هذا تلف محمل.',
+    h_heavy_rise_t: 'زيادة اهتزاز — سبب غير محسوم', h_heavy_rise_d: 'ابدأ بقواعد المحرك والمثبتات ومروحة التبريد والسيور والبكرات إن وجدت. راجع انتظام تشغيل المحرك وبيانات الأعطال عند الفني. لا تحدد هذه القراءة قطعة تالفة بعينها.',
+    h_heavy_stable_t: 'لا زيادة واضحة عن المرجع', h_heavy_stable_d: 'هذا يصف الاهتزاز في ظروف القياس فقط. لا يستبعد أعطال الزيت أو التبريد أو الاحتراق أو الأجزاء خارج نطاق الحساس.',
+    h_reference_t: 'التشخيص ينتظر مرجعًا صالحًا', h_reference_d: 'أدخل السرعة والحمل ونقطة التثبيت، واعتمد قياسًا لمعدة سليمة. لا يمكن تعيين العطل من شدة الاهتزاز وحدها.',
+    iso_class: 'مرجع ISO 10816 (ليس حكمًا على محرك المركبة)',
     cls1: 'I: آلات صغيرة حتى 15 كيلوواط', cls2: 'II: متوسطة 15 إلى 75 كيلوواط',
     cls3: 'III: كبيرة على قاعدة صلبة', cls4: 'IV: كبيرة على قاعدة مرنة',
     dom_freq: 'التردد السائد', rpm_equiv: '≈ {rpm} دورة/د إذا كان تردد الدوران',
     peak_amp: 'شدة القمة', axis: 'المحور الأعلى', sample_rate: 'معدل العينات',
     no_dom: 'لا يوجد تردد واضح', no_dom_sub: 'الاهتزاز أقل من حد القياس.',
     acc: 'التسارع (RMS)', acc_sub: 'القمة {apk} · معامل القمة {crest}',
+    diag_export: 'تنزيل سجل التشخيص', diag_health: 'حالة بيانات الحرارة', diag_counters: 'أخطاء الاتصال / التحقق / النطاق',
+    diag_note: 'تحقق البيانات لا يعني معايرة دقة الحساس',
+    thermal_valid: 'بيانات متحققة', thermal_absent: 'الحساس غير متاح — إعادة محاولة تلقائية',
+    thermal_io: 'تعذر الاتصال بالحساس', thermal_pec: 'رُفضت بيانات اتصال تالفة',
+    thermal_range: 'رُفضت قراءة خارج النطاق أو تحمل علامة خطأ', thermal_stale: 'قراءة قديمة — لا تعتمد عليها',
     ir: 'حرارة السطح (IR)', ir_sub: 'المحيط {amb}', ir_missing: 'غير موصول', ir_hint: 'وصّل MLX90614 على A4/A5',
     int_temp: 'حرارة داخل الجهاز', int_sub: 'الرطوبة {rh}',
     pressure: 'الضغط الجوي', pressure_sub: 'داخل الجهاز',
     sound: 'مستوى الصوت', sound_sub: '{level} · تقريبي ±3',
     snd_quiet: 'هادئ', snd_normal: 'عادي', snd_loud: 'مرتفع', snd_danger: 'خطر على السمع، استخدم واقي أذن',
     piezo: 'حساس التلامس (بيزو)', piezo_sub: 'الصدمات: {n} · RMS {rms}', piezo_off: 'غير مفعّل', piezo_hint: 'فعّله من PIEZO_ENABLED في الكود',
-    inspect: 'تسجيل قياس', inspect_sub: 'متوسط مستقر يُحفظ في سجل الآلة',
+    inspect: 'ابدأ فحص المعدة', inspect_sub: 'اختر المعدة، ثم سجّل قياسًا مستقرًا للمقارنة',
     machine: 'الآلة', pick_machine: 'اختر الآلة…', new_machine_opt: '+ آلة جديدة…', add_machine: 'إضافة آلة',
     record: 'سجّل قياس', measuring: 'جارٍ القياس…', left_s: 'باقي {n} ث', cancel: 'إلغاء',
     cap_avg: 'المتوسط حتى الآن', cap_hold: 'ثبّت الجهاز على نفس النقطة ولا تحركه.',
     need_live: 'وصّل الجهاز أول عشان تسجّل قياس.', need_machine: 'اختر الآلة اللي تفحصها، أو أضف آلة جديدة.',
-    last_meas: 'آخر قياس {vel} · {ago}', no_meas_yet: 'ما فيه قياسات لهذي الآلة بعد. أول قياس يصير خط الأساس.',
+    last_meas: 'آخر قياس {vel} · {ago}', no_meas_yet: 'لا توجد قياسات. المرجع يحتاج تأكيد سلامة المعدة وظروف تشغيل موثقة.',
     res_title: 'نتيجة القياس', save: 'حفظ', discard: 'تجاهل', note: 'ملاحظة (اختياري)', note_ph: 'مثلاً: صوت غير طبيعي من المحمل',
-    res_first: 'هذا أول قياس، بيصير خط الأساس لهذي الآلة.',
+    res_first: 'لا يوجد مرجع سليم مؤكَّد. لا نعتمد أول قياس تلقائيًا.',
     warn_unstable: 'القراءة متذبذبة ({cv}). تأكد إن الجهاز مثبت جيداً وأعد القياس إذا لزم.',
     warn_stopped: 'الاهتزاز منخفض جداً، الآلة تبدو متوقفة.',
     warn_few: 'ما وصلت قراءات كافية من الجهاز. حاول مرة ثانية.',
@@ -866,7 +991,7 @@ const I18N = {
     f_name: 'اسم الآلة', f_name_ph: 'مثلاً: مضخة التبريد 1', f_loc: 'الموقع (اختياري)', f_loc_ph: 'مثلاً: غرفة المضخات',
     f_cls: 'فئة الآلة (ISO 10816)', f_rpm: 'سرعة الدوران RPM (اختياري)', f_rpm_hint: 'مكتوبة على لوحة بيانات المحرك، وتفيد في تلميحات الأعطال.',
     name_req: 'اكتب اسم الآلة.',
-    hints: 'تلميحات الأعطال', hints_disc: 'تلميحات مبدئية من شكل الطيف، وليست تشخيصاً نهائياً. أكّدها بفحص فني.',
+    hints: 'تحليل الفحص بالـAI', hints_disc: 'الأعطال المحتملة تظهر من تحليل Groq لفحص مسجّل، وتحتاج تأكيد الفني.',
     rpm: 'سرعة الدوران', use_dom: 'من التردد السائد',
     rpm_need: 'أدخل سرعة الدوران عشان تظهر علامات 1× و2× و3× وتلميحات أدق.', rpm_low: 'سرعة الدوران أقل من مدى القياس (600 RPM).',
     h_ok_t: 'لا توجد مؤشرات عطل واضحة', h_ok_d: 'الاهتزاز ضمن المقبول ولم يرتفع عن خط الأساس.',
@@ -927,6 +1052,46 @@ const I18N = {
     on: 'يعمل', off: 'غير موصول',
   },
   en: {
+    engine_model_label:'Engine make/model (if known)', engine_type_label:'Engine type', engine_unknown:'Unknown', engine_diesel:'Diesel', engine_petrol:'Petrol', engine_electric:'Electric', ai_service_title:'AI fault analysis service', ai_service_desc:'Captured inspection analysis through Groq. API keys stay on the server.', ai_service_refresh:'Refresh AI service status',
+    workspace_label: "Workspace",
+    nav_caption: "INSPECTION CENTER",
+    field_console: "Built for the field",
+    sidebar_note: "From measurement to a clearer decision. Keep a history for every asset and compare against its healthy reference.",
+    local_workspace: "Data saved in this browser",
+    welcome_kicker: "Inspect without disassembly",
+    try_workspace: "Explore with demo data →",
+    welcome_bottom: "One device. A history for every asset. Matched operating conditions.",
+    flow_connect: "Connect device",
+    flow_connect_sub: "USB or Bluetooth",
+    flow_machine: "Choose equipment",
+    flow_machine_sub: "RPM, load and mounting point",
+    flow_inspect: "Inspect & review",
+    flow_inspect_sub: "Save the reading. Decide what’s next.",
+    benefit_connect: "Mount the sensor. Start measuring.",
+    benefit_connect_desc: "Place MANTIS at a documented mounting point and see vibration, temperature and sound in one workspace.",
+    benefit_compare: "Every engine has its own reference.",
+    benefit_compare_desc: "Compare with a verified healthy reading at matching RPM, load and mounting point. Different engines need their own context.",
+    benefit_act: "Know your next step.",
+    benefit_act_desc: "A vibration condition index, inspection priority and suggested checks, with clear limits on what the data can tell you.",
+    sensor_readings: "Sensor readings",
+    sensor_readings_desc: "Supporting evidence, not a standalone diagnosis",
+    footer_note: "Screening to support the responsible technician",
+    page_live_title: "Understand your equipment.",
+    page_live_desc: "Connect MANTIS, choose an asset and inspect under documented operating conditions.",
+    page_analysis_title: "Look behind the readings.",
+    page_analysis_desc: "Explore the vibration spectrum and measurement trends to understand what changed.",
+    page_machines_title: "Your equipment. Every inspection.",
+    page_machines_desc: "Independent references and measurement histories for every asset.",
+    page_device_title: "Ready for the field.",
+    page_device_desc: "Manage connectivity, sensors, inspection preferences and backups.",
+    metric_machines: "Registered equipment",
+    metric_inspections: "Saved inspections",
+    metric_reference: "Verified references",
+    metric_device: "In this browser",
+    form_point: "Sensor mounting point and orientation",
+    form_load: "Operating state and load",
+    form_mode: "Equipment and assessment type",
+
     subtitle: 'Multimodal technical inspection system',
     tab_live: 'Live', tab_analysis: 'Analysis', tab_machines: 'Machines', tab_device: 'Device', tabs_label: 'App sections',
     connect: 'Connect', connect_ble: 'Connect Bluetooth', connect_usb: 'Connect USB', demo: 'Demo', disconnect: 'Disconnect',
@@ -934,8 +1099,8 @@ const I18N = {
     st_off: 'Not connected', st_connecting: 'Connecting…', st_reconnecting: 'Reconnecting…',
     st_ble: 'Connected via Bluetooth', st_usb: 'Connected via USB', st_demo: 'Simulated data', st_stale: 'No recent data',
     sh_off: 'Offline', sh_connecting: 'Connecting…', sh_reconnecting: 'Reconnecting…', sh_ble: 'Bluetooth', sh_usb: 'USB', sh_demo: 'Demo', sh_stale: 'Stalled',
-    empty_title: 'Connect a MANTIS device to start inspecting',
-    empty_intro: 'See the machine condition live (vibration, temperature and sound) and keep each machine’s measurements to follow it over time.',
+    empty_title: 'A clearer picture of your engine.',
+    empty_intro: 'Measure vibration, temperature and sound. Keep a history for every asset. Connect your device and turn inspection data into a clearer next step.',
     steps_title: 'How to connect',
     empty_step1: 'Power the device. A short blink every 1.5 s means it is ready to connect.',
     empty_step2: 'Press “Connect Bluetooth” and pick MANTIS from the list.',
@@ -957,13 +1122,22 @@ const I18N = {
     zoneD_t: 'Danger', zoneD_d: 'Vibration severe enough to cause damage. Stop and inspect the machine.',
     no_data: 'Waiting for the first reading…',
     running: 'Machine running', idle: 'Stopped or quiet',
-    iso_class: 'Machine class (ISO 10816)',
+    h_heavy_impact_t: 'Impacts warrant inspection — low confidence', h_heavy_impact_d: 'High crest factor with increased vibration. Check sensor mounting, engine mounts and fasteners, then lubrication and accessories with a technician. Combustion can also generate impacts; this does not prove bearing damage.',
+    h_heavy_rise_t: 'Vibration rise — cause unresolved', h_heavy_rise_d: 'Start with engine mounts, fasteners, cooling fan, belts and pulleys where fitted. Have a technician review running regularity and fault codes. This reading does not identify a failed component.',
+    h_heavy_stable_t: 'No clear rise from reference', h_heavy_stable_d: 'Describes vibration under the recorded conditions only. Does not rule out oil, cooling, combustion or faults outside the sensor range.',
+    h_reference_t: 'Diagnosis needs a valid reference', h_reference_d: 'Enter RPM, load and mounting point, then verify a healthy reference. Vibration amplitude alone cannot identify a fault.',
+    iso_class: 'ISO 10816 reference (not a vehicle engine verdict)',
     cls1: 'I: small machines up to 15 kW', cls2: 'II: medium, 15 to 75 kW',
     cls3: 'III: large, rigid foundation', cls4: 'IV: large, flexible foundation',
     dom_freq: 'Dominant frequency', rpm_equiv: '≈ {rpm} RPM if this is the running speed',
     peak_amp: 'Peak level', axis: 'Strongest axis', sample_rate: 'Sample rate',
     no_dom: 'No clear frequency', no_dom_sub: 'Vibration is below the measurement floor.',
     acc: 'Acceleration (RMS)', acc_sub: 'Peak {apk} · crest factor {crest}',
+    diag_export: 'Download diagnostics', diag_health: 'Thermal data status', diag_counters: 'I/O / PEC / range errors',
+    diag_note: 'Data integrity does not confirm sensor calibration',
+    thermal_valid: 'Data verified', thermal_absent: 'Sensor unavailable — retrying automatically',
+    thermal_io: 'Sensor communication failed', thermal_pec: 'Corrupt transfer rejected',
+    thermal_range: 'Out-of-range or error-flagged reading rejected', thermal_stale: 'Stale reading — do not rely on it',
     ir: 'Surface temperature (IR)', ir_sub: 'Ambient {amb}', ir_missing: 'Not connected', ir_hint: 'Wire an MLX90614 to A4/A5',
     int_temp: 'Temperature inside device', int_sub: 'Humidity {rh}',
     pressure: 'Air pressure', pressure_sub: 'Inside the device',
@@ -975,9 +1149,9 @@ const I18N = {
     record: 'Record measurement', measuring: 'Measuring…', left_s: '{n} s left', cancel: 'Cancel',
     cap_avg: 'Average so far', cap_hold: 'Keep the device on the same spot and don’t move it.',
     need_live: 'Connect the device first to record a measurement.', need_machine: 'Choose the machine you are inspecting, or add a new one.',
-    last_meas: 'Last {vel} · {ago}', no_meas_yet: 'No measurements for this machine yet. The first one becomes its baseline.',
+    last_meas: 'Last {vel} · {ago}', no_meas_yet: 'No measurements yet. A baseline requires independent health verification and recorded operating conditions.',
     res_title: 'Measurement result', save: 'Save', discard: 'Discard', note: 'Note (optional)', note_ph: 'e.g. unusual bearing noise',
-    res_first: 'This is the first measurement; it becomes this machine’s baseline.',
+    res_first: 'No verified healthy reference. The first reading is not automatically a baseline.',
     warn_unstable: 'The reading fluctuated ({cv}). Check the device is firmly attached and repeat if needed.',
     warn_stopped: 'Vibration is very low; the machine looks stopped.',
     warn_few: 'Not enough readings arrived from the device. Try again.',
@@ -999,7 +1173,7 @@ const I18N = {
     f_name: 'Machine name', f_name_ph: 'e.g. Cooling pump 1', f_loc: 'Location (optional)', f_loc_ph: 'e.g. Pump room',
     f_cls: 'Machine class (ISO 10816)', f_rpm: 'Running speed RPM (optional)', f_rpm_hint: 'Printed on the motor nameplate; it sharpens the fault hints.',
     name_req: 'Enter a machine name.',
-    hints: 'Fault hints', hints_disc: 'Early hints from the spectrum shape, not a final diagnosis. Confirm with a technical inspection.',
+    hints: 'AI inspection analysis', hints_disc: 'Potential faults come from Groq analysis of a captured inspection and require technical confirmation.',
     rpm: 'Running speed', use_dom: 'From dominant frequency',
     rpm_need: 'Enter the running speed to see 1×, 2×, 3× markers and sharper hints.', rpm_low: 'Running speed is below the measurement range (600 RPM).',
     h_ok_t: 'No clear fault indicators', h_ok_d: 'Vibration is acceptable and has not risen above the baseline.',
@@ -1117,6 +1291,10 @@ function niceCeil(v) {
   return 10 * p;
 }
 function zoneOf(vel, cls) {
+  if (cls == null) {
+    const mc = machineById(state.machineId);
+    if (!mc || mc.mode !== 'industrial') return 0;
+  }
   if (vel == null) return 0;
   const l = ISO[cls || state.isoClass];
   return vel < l[0] ? 1 : vel < l[1] ? 2 : vel < l[2] ? 3 : 4;
@@ -1135,7 +1313,7 @@ function chip(st, icon, label, small, title) {
   return setStatusVars(h('span', { class: 'chip' + (small ? ' sm' : ''), title }, h('span', { class: 'ic', 'aria-hidden': 'true' }, icon), label), st);
 }
 function zoneChip(z, small, short) {
-  if (!z) return chip('muted', '…', t('no_data'), small);
+  if (!z) return chip('muted', '?', ct('غير مصنف ISO', 'Not ISO classified'), small);
   const s = STATUS[z];
   return chip(s.st, s.icon, short ? s.key + ' · ' + t('zone' + s.key + '_t') : zoneName(z), small);
 }
@@ -1201,6 +1379,7 @@ const state = {
   fs: null,
   reportedZone: 0, zoneCand: 0, zoneCandN: 0, irHigh: false,
   ble: null, serial: null, demoTimer: null,
+  diagnostics: [], lastDiagnosticSave: 0, transportErrors: 0,
   pendingVib: null, specChunks: { seq: -1, parts: [], n: 0 },
   firstReading: store.get('firstReading', null), firstReadingPending: false, firstReadingStarted: 0,
   capture: null, result: null,
@@ -1208,6 +1387,23 @@ const state = {
   heroVisible: true,
   wakeLock: null, wakeBusy: false,
 };
+
+try {
+  const saved = JSON.parse(sessionStorage.getItem('mantis.diagnostics') || '[]');
+  if (Array.isArray(saved)) state.diagnostics = saved.slice(-600);
+} catch (e) { /* storage unavailable */ }
+function saveDiagnostics() {
+  try { sessionStorage.setItem('mantis.diagnostics', JSON.stringify(state.diagnostics)); } catch (e) { /* bounded best effort */ }
+  state.lastDiagnosticSave = Date.now();
+}
+function recordDiagnostic(o) {
+  const row = { time: Date.now(), fw: state.info.fw || null, transport_errors: state.transportErrors };
+  for (const k of ['seq','ms','up','ir','ira','ir_status','ir_age_ms','ir_pec_errors','ir_io_errors','ir_range_errors','ir_good','ir_bad','ir_recoveries','analysis_seq','imu_io_errors','imu_age_ms','ovr','cmd_errors','ble_busy_drops']) row[k] = o[k];
+  state.diagnostics.push(row);
+  if (state.diagnostics.length > 600) state.diagnostics.splice(0, state.diagnostics.length - 600);
+  if (Date.now() - state.lastDiagnosticSave >= 5000) saveDiagnostics();
+}
+window.addEventListener('pagehide', saveDiagnostics);
 
 // ------------------------------------------------- saved machines + log ---
 // Everything lives in this browser's storage; Backup/Restore moves it.
@@ -1250,9 +1446,9 @@ function summaries() {
   for (const mc of db.machines) {
     const list = by.get(mc.id).sort((a, b) => a.time - b.time);
     const last = list[list.length - 1] || null;
-    const base = list.find((x) => x.id === mc.baselineId) || list[0] || null;
-    const z = last ? zoneOf(last.vel, mc.cls) : 0;
-    const ch = last && base && last !== base ? changeInfo(last.vel, base.vel) : null;
+    const base = list.find((x) => x.id === mc.baselineId && x.baselineVerified && MantisCondition.quality(x)) || null;
+    const z = last && mc.mode === 'industrial' ? zoneOf(last.vel, mc.cls) : 0;
+    const ch = last && base && last !== base && MantisCondition.assess(last, base).score != null ? changeInfo(last.vel, base.vel) : null;
     const rank = last ? Math.max(z ? RANK[STATUS[z].st] : 0, ch ? RANK[ch.st] : 0) : -1;
     map.set(mc.id, { list, last, base, z, ch, rank });
   }
@@ -1266,6 +1462,7 @@ function byName(a, b) { return a.name.localeCompare(b.name, state.lang); }
 // ---------------------------------------------------------- ingestion ---
 function ingest(r) {
   if (!r.time) r.time = Date.now();
+  const freshAnalysis = MantisTelemetry.freshAnalysis(r, state.readings[state.readings.length - 1]);
   if (r.vel === undefined) r.vel = null;
   r.crest = r.arms > 0 && r.apk != null ? r.apk / r.arms : null;
   state.readings.push(r);
@@ -1274,7 +1471,10 @@ function ingest(r) {
   if (!r.backfill) {
     state.lastRx = Date.now();
     state.packets++;
-    if (state.capture && r.vel != null) state.capture.rs.push(r);
+    if (state.capture) {
+      if (r.ir != null) state.capture.thermal.push(r.ir);
+      if (freshAnalysis && r.vel != null) state.capture.rs.push(r);
+    }
     if (state.firstReadingPending && (state.source === 'ble' || state.source === 'usb') && r.vel != null) {
       state.firstReading = { time: r.time, vel: r.vel, snd: r.snd, seq: r.seq, source: state.source };
       store.set('firstReading', state.firstReading);
@@ -1282,7 +1482,7 @@ function ingest(r) {
       toast(t('first_saved'));
     }
     // zone change events need 3 readings in a row, so a value sitting on a limit doesn't flap
-    const z = zoneOf(r.vel);
+    const z = freshAnalysis ? zoneOf(r.vel) : null;
     if (z && z !== state.reportedZone) {
       state.zoneCandN = z === state.zoneCand ? state.zoneCandN + 1 : 1;
       state.zoneCand = z;
@@ -1293,10 +1493,10 @@ function ingest(r) {
         }
         state.reportedZone = z;
       }
-    } else {
+    } else if (freshAnalysis) {
       state.zoneCandN = 0;
     }
-    if (r.ir != null) {
+    if (r.ir != null && (typeof machineById !== 'function' || machineById(state.machineId)?.mode === 'industrial')) {
       if (!state.irHigh && r.ir > IR_LIMIT) { state.irHigh = true; addEvent('critical', '!', 'ev_ir', { lim: IR_LIMIT + ' ' + t('u_c') }); alertUser(4); }
       else if (state.irHigh && r.ir < IR_LIMIT - 2) { state.irHigh = false; addEvent('good', '✓', 'ev_ir_ok', { lim: IR_LIMIT + ' ' + t('u_c') }); }
     }
@@ -1369,15 +1569,19 @@ document.addEventListener('visibilitychange', updateWakeLock);
 
 // ------------------------------------------------------- BLE transport ---
 function decodeVib(dv) {
+  if (dv.byteLength !== 20) throw new Error("Invalid vibration packet size");
   const u = (o) => dv.getUint16(o, true);
   const opt = (v, s) => (v === 0xFFFF ? null : v / s);
   return {
     seq: u(0), vel: opt(u(2), 100), arms: opt(u(4), 1), apk: opt(u(6), 1), f: opt(u(8), 10), fv: opt(u(10), 100),
     pzp: opt(u(12), 1), pzr: opt(u(14), 1), pzi: opt(u(16), 1),
+    analysisFresh: dv.getUint8(19) & 0x80 ? !!(dv.getUint8(19) & 0x08) : true,
+    clipped: !!(dv.getUint8(19) & 0x10), qualityKnown: !!(dv.getUint8(19) & 0x20),
     zone: dv.getUint8(18), overrun: !!(dv.getUint8(19) & 1), axis: (dv.getUint8(19) >> 1) & 3,
   };
 }
 function decodeEnv(dv) {
+  if (dv.byteLength !== 20) throw new Error("Invalid environment packet size");
   const i = (o, s) => { const v = dv.getInt16(o, true); return v === 0x7FFF ? null : v / s; };
   const u = (o, s) => { const v = dv.getUint16(o, true); return v === 0xFFFF ? null : v / s; };
   return {
@@ -1385,14 +1589,19 @@ function decodeEnv(dv) {
     snd: i(12, 10), up: dv.getUint32(14, true), sens: decodeSens(dv.getUint8(18)), cls: dv.getUint8(19),
   };
 }
-function onBleVib(e) { state.pendingVib = decodeVib(e.target.value); }
+function onBleVib(e) {
+  if (e.target.value.byteLength !== 20) { state.transportErrors++; state.pendingVib = null; return; }
+  state.pendingVib = decodeVib(e.target.value);
+}
 function onBleEnv(e) {
+  if (e.target.value.byteLength !== 20) { state.transportErrors++; return; }
   const env = decodeEnv(e.target.value);
   const vib = state.pendingVib && state.pendingVib.seq === env.seq ? state.pendingVib : {};
   ingest(Object.assign({}, vib, env));
 }
 function onBleSpec(e) {
   const dv = e.target.value;
+  if (dv.byteLength !== 20) { state.transportErrors++; return; }
   const seq = dv.getUint8(0), idx = dv.getUint8(1);
   let c = state.specChunks;
   if (c.seq !== seq) c = state.specChunks = { seq, parts: [], n: 0 };
@@ -1499,6 +1708,7 @@ async function bleAttach() {
   b.retries = 0;
   state.source = 'ble';
   setConn('live');
+  await syncDeviceMode();
   setTimeout(() => pollBleValues(b), 1500);
 }
 
@@ -1545,7 +1755,8 @@ async function connectUsb() {
     state.source = 'usb';
     addEvent('good', '✓', 'ev_conn', { srcKey: 'usb' });
     setConn('live');
-    sendCommand([1, state.isoClass]);
+    await sendCommand([1, state.isoClass]);
+    await sendCommand([3, machineById(state.machineId)?.mode === 'industrial' ? 0 : 1]);
     serialLoop(state.serial);
   } catch (err) {
     if (err && err.name === 'NotFoundError') return;
@@ -1565,12 +1776,13 @@ async function serialLoop(s) {
       const { value, done } = await reader.read();
       if (done) break;
       buf += value;
+      if (buf.length > 65536) { state.transportErrors++; buf = ''; continue; } // bound a malformed/unframed stream
       let nl;
       while ((nl = buf.indexOf('\n')) >= 0) {
         const line = buf.slice(0, nl).trim();
         buf = buf.slice(nl + 1);
         if (line.startsWith('{')) {
-          try { onJson(JSON.parse(line)); } catch (e) { /* partial line */ }
+          try { onJson(JSON.parse(line)); } catch (e) { state.transportErrors++; }
         } else if (line.startsWith('# MANTIS fw')) {
           const m = line.match(/fw (\S+) - (.+)$/);
           if (m) { state.info.fw = m[1]; state.info.board = m[2]; }
@@ -1589,14 +1801,22 @@ async function serialLoop(s) {
   }
 }
 
-function onJson(o) {
+function onJson(input) {
+  const o = MantisTelemetry.normalizeUsb(input);
+  if (!o) { state.transportErrors++; return; }
+  recordDiagnostic(o);
   if (o.fs) state.fs = o.fs;
   const r = {
     seq: o.seq, vel: o.vel, arms: o.arms, apk: o.apk, f: o.f, fv: o.fv, axis: o.axis, zone: o.zone,
-    t: o.t, rh: o.rh, p: o.p, ir: o.ir, ira: o.ira, snd: o.snd, pzp: o.pzp, pzr: o.pzr, pzi: o.pzi,
-    up: o.up, cls: o.cls, sens: decodeSens(o.sens | 0), overrun: false,
+    t: o.t, rh: o.rh, p: o.p, ir: o.ir, ira: o.ira, snd: o.snd, pzp: o.pzp, pzr: o.pzr, pzi: o.pzi, tilt: o.tilt, mag: o.mag, lux: o.lux, prox: o.prox, ir_settling: o.ir_settling,
+    clipped: o.clipped === 1, qualityKnown: o.quality_version === 1, up: o.up, cls: o.cls, sens: decodeSens(o.sens | 0), overrun: !!o.overrun,
+    ms: o.ms, analysis_seq: o.analysis_seq, analysis_ms: o.analysis_ms,
+    ir_status: o.ir_status, ir_age_ms: o.ir_age_ms,
+    ir_pec_errors: o.ir_pec_errors, ir_io_errors: o.ir_io_errors, ir_range_errors: o.ir_range_errors,
+    ir_good: o.ir_good, ir_bad: o.ir_bad, ir_recoveries: o.ir_recoveries,
+    imu_io_errors: o.imu_io_errors, imu_age_ms: o.imu_age_ms,
   };
-  if (Array.isArray(o.spec)) setSpectrum({ bands: o.spec.map(decodeBand), fs: o.fs, axis: o.axis, f: o.f, fv: o.fv });
+  if (Array.isArray(o.spec) && MantisTelemetry.freshAnalysis(r, state.readings[state.readings.length - 1])) setSpectrum({ bands: o.spec.map(decodeBand), fs: o.fs, axis: o.axis, f: o.f, fv: o.fv });
   ingest(r);
 }
 
@@ -1664,12 +1884,16 @@ async function startDemo() {
 }
 
 // -------------------------------------------------- commands / control ---
+async function syncDeviceMode() {
+  await sendCommand([1, state.isoClass]);
+  await sendCommand([3, machineById(state.machineId)?.mode === 'industrial' ? 0 : 1]);
+}
 async function sendCommand(bytes) {
   try {
     if (state.source === 'ble' && state.ble && state.ble.ctrl) {
       await state.ble.ctrl.writeValueWithResponse(new Uint8Array(bytes));
     } else if (state.serial) {
-      const text = bytes[0] === 1 ? 'C' + bytes[1] + '\n' : 'I\n';
+      const text = bytes[0] === 1 ? 'C' + bytes[1] + '\n' : bytes[0] === 3 ? 'H' + bytes[1] + '\n' : 'I\n';
       const w = state.serial.port.writable.getWriter();
       await w.write(new TextEncoder().encode(text));
       w.releaseLock();
@@ -1678,6 +1902,8 @@ async function sendCommand(bytes) {
 }
 
 async function stopSource() {
+  saveDiagnostics();
+  state.pendingVib = null;
   if (state.capture) cancelCapture();
   if (state.demoTimer) { clearInterval(state.demoTimer); state.demoTimer = null; }
   if (state.ble) {
@@ -1717,12 +1943,13 @@ function selectMachine(id) {
   const mc = machineById(id);
   state.machineId = mc ? mc.id : null;
   store.set('selMachine', state.machineId);
+  state.reportedZone = 0; state.zoneCandN = 0;
   if (mc && mc.cls !== state.isoClass) {
     state.isoClass = mc.cls;
     store.set('cls', state.isoClass);
     state.reportedZone = zoneOf((state.readings[state.readings.length - 1] || {}).vel);
-    sendCommand([1, state.isoClass]);
   }
+  syncDeviceMode();
   inspectSig = '';
   scheduleRender();
 }
@@ -1738,7 +1965,7 @@ function startCapture() {
     return;
   }
   state.result = null;
-  state.capture = { machineId: mc.id, start: Date.now(), dur: state.settings.dur * 1000, rs: [], spec: null, specN: 0, source: state.source };
+  state.capture = { point: mc.point || null, load: mc.load || null, rpm: mc.rpm || null, machineId: mc.id, start: Date.now(), dur: state.settings.dur * 1000, rs: [], thermal: [], spec: null, specN: 0, source: state.source };
   state.capture.timer = setInterval(tickCapture, 250);
   inspectSig = '';
   scheduleRender();
@@ -1781,9 +2008,9 @@ function finishCapture() {
     vel: round(vel, 3), velMax: round(Math.max(...vels), 3), cv: round(avg > 0 ? sd / avg : 0, 3),
     arms: round(mean('arms'), 1), apk: apks.length ? round(Math.max(...apks), 1) : null, crest: round(mean('crest'), 2),
     f: doms.length ? round(doms[doms.length >> 1], 1) : null, fv: round(mean('fv'), 3), axis,
-    ir: round(mean('ir'), 1), t: round(mean('t'), 1), snd: round(mean('snd'), 1),
+    ir: round(c.thermal.length ? c.thermal.reduce((a, b) => a + b, 0) / c.thermal.length : null, 1), t: round(mean('t'), 1), snd: round(mean('snd'), 1),
     spec: spec ? spec.map((v) => round(v, 4)) : null, fs: state.fs ? round(state.fs, 1) : null,
-    rpm: mc.rpm || null, demo: c.source === 'demo' ? true : undefined, note: '',
+    point: c.point, load: c.load, rpm: c.rpm, clipped: rs.some(x => x.clipped), overrun: rs.some(x => x.overrun), qualityKnown: rs.every(x => x.qualityKnown === true), demo: c.source === 'demo' ? true : undefined, note: '',
   };
   scheduleRender();
 }
@@ -1793,9 +2020,14 @@ function saveResult() {
   if (!mc) { state.result = null; inspectSig = ''; scheduleRender(); return; }
   const noteEl = $('#resNote');
   m.note = noteEl ? noteEl.value.trim().slice(0, 300) : '';
+  const previousBaselineId = mc.baselineId;
   db.meas.push(m);
-  if (!mc.baselineId || !db.meas.some((x) => x.id === mc.baselineId)) mc.baselineId = m.id;
-  if (!saveDb()) { db.meas.pop(); return; }
+  const baselineBox = $('#resBaseline');
+  if (baselineBox && baselineBox.checked && MantisCondition.quality(m) && m.point && m.load && m.rpm && m.vel >= RUNNING_MM_S) {
+    m.baselineVerified = true;
+    mc.baselineId = m.id;
+  }
+  if (!saveDb()) { db.meas.pop(); mc.baselineId = previousBaselineId; delete m.baselineVerified; sumCache.key = -1; return; }
   addEvent('good', '✓', 'ev_meas', { name: mc.name, vel: velText(m.vel) });
   toast(t('saved_meas', { name: mc.name }));
   state.result = null;
@@ -1817,80 +2049,88 @@ function ampAt(bands, f, df) {
   if (pos > BW - 1.5 && b < BANDS - 1) a = Math.max(a, bands[b + 1]);
   return a;
 }
+// Deterministic spectrum annotations only. Fault hypotheses come from Groq.
+function effRpm() { const mc = machineById(state.machineId); return (mc && mc.rpm) || state.rpmManual || null; }
 function analyse(o) {
-  const out = { items: [], markers: [], needRpm: false, lowRpm: false };
-  if (!o.bands || o.vel == null) return out;
-  const df = (o.fs || 928) / NFFT;
-  const fTop = (K0 + BW * BANDS) * df;
-  const etot = o.bands.reduce((a, v) => a + v * v, 0) || 1e-12;
-  const z = zoneOf(o.vel, o.cls);
-  const ch = o.base != null && o.base >= DOMINANT_MIN ? (o.vel - o.base) / o.base : null;
-  const lf2 = 2 * (o.lineHz || state.settings.lineHz);
-  const f1 = o.rpm ? o.rpm / 60 : null;
-  if (!f1) out.needRpm = true;
-  else if (f1 < K0 * df) out.lowRpm = true;
-  const pats = [];
-  if (f1 && !out.lowRpm) {
-    const a = [0, 1, 2].map((k) => (k ? ampAt(o.bands, k * f1, df) || 0 : 0));
-    for (let k = 1; k <= 3; k++) if (k * f1 < fTop) out.markers.push({ f: k * f1, label: k + '×' });
-    const seen = new Set([bandOf(f1, df), bandOf(2 * f1, df)]);
-    let eh = 0;
-    for (let k = 3; k <= 6; k++) {
-      const b = bandOf(k * f1, df);
-      if (b >= 0 && b < BANDS && !seen.has(b)) { seen.add(b); eh += o.bands[b] * o.bands[b]; }
-    }
-    if ((a[1] * a[1]) / etot >= 0.5 && a[2] < 0.5 * a[1]) pats.push({ key: 'unb' });
-    if (a[2] >= 0.5 * a[1] && (a[1] * a[1] + a[2] * a[2]) / etot >= 0.4) pats.push({ key: 'mis' });
-    if (eh / etot >= 0.2) pats.push({ key: 'loose' });
-    // 2x line frequency: skipped when it sits in the same band as a running-speed harmonic
-    const clash = [1, 2, 3, 4].some((k) => Math.abs(k * f1 - lf2) < BW * df);
-    if (!clash && lf2 < fTop) {
-      const ae = ampAt(o.bands, lf2, df) || 0;
-      if ((ae * ae) / etot >= 0.25) pats.push({ key: 'elec', vars: { f: lf2 } });
-    }
-    // bearing tones and impacts sit above ~6x running speed
-    let ehf = 0;
-    for (let b = Math.max(0, bandOf(Math.max(6.5 * f1, 150), df) + 1); b < BANDS; b++) ehf += o.bands[b] * o.bands[b];
-    if (ehf / etot >= 0.3 || (o.crest != null && o.crest >= 5)) pats.push({ key: 'bear', vars: { crest: fmt(o.crest, 1) } });
-  } else if (o.crest != null && o.crest >= 5) {
-    pats.push({ key: 'bear', vars: { crest: fmt(o.crest, 1) } });
+  const out = {items:[],markers:[],needRpm:!o.rpm,lowRpm:false};
+  const df = (o.fs || 928) / NFFT, max = (K0 + BW * BANDS) * df;
+  if (o.rpm) {
+    const f = o.rpm / 60; out.lowRpm = f < K0 * df;
+    if (!out.lowRpm) for (let k=1;k<=3;k++) if(k*f<max) out.markers.push({f:k*f,label:k+'×'});
   }
-  if (lf2 < fTop) out.markers.push({ f: lf2, label: '2LF' });
-  if (o.vel < RUNNING_MM_S) {
-    out.items.push({ st: 'muted', icon: '–', key: 'h_idle' });
-    return out;
-  }
-  const rise = ch != null && ch >= RISE_WARN;
-  if (rise) {
-    out.items.push({ st: ch >= RISE_SERIOUS ? 'serious' : 'warning', icon: '▲', key: 'h_rise',
-      vars: { vel: velText(o.vel), base: velText(o.base), pct: pctText(ch) } });
-  }
-  if (z >= 3 || rise) {
-    const sev = z === 4 ? 'critical' : ch != null && ch >= RISE_SERIOUS ? 'serious' : 'warning';
-    if (pats.length) for (const p of pats) out.items.push({ st: sev, icon: '!', key: 'h_' + p.key, vars: p.vars });
-    else out.items.push({ st: sev, icon: '?', key: 'h_unk' });
-  } else {
-    out.items.push({ st: 'good', icon: '✓', key: 'h_ok' });
-  }
+  if (!o.heavy) out.markers.push({f:2*state.settings.lineHz,label:'2LF'});
   return out;
 }
-function hintsList(res, ul) {
-  ul = ul || h('ul', { class: 'hints' });
-  ul.textContent = '';
-  for (const it of res.items) {
-    ul.append(h('li', null, setStatusVars(h('span', { class: 'ic', 'aria-hidden': 'true' }, it.icon), it.st),
-      h('div', null, h('b', null, t(it.key + '_t', it.vars)), h('span', { class: 'd' }, t(it.key + '_d', it.vars)))));
-  }
-  return ul;
+
+function ct(ar, en) { return state.lang === 'ar' ? ar : en; }
+function liveConditionReading(r, mc) {
+  const recent = state.readings.filter(x => x.vel != null && Date.now() - x.time < 5000);
+  const avg = recent.length ? recent.reduce((a,x) => a+x.vel,0)/recent.length : 0;
+  const cv = avg > 0 ? Math.sqrt(recent.reduce((a,x) => a+(x.vel-avg)**2,0)/recent.length)/avg : 0;
+  return { ...r, machineId: mc.id, rpm: mc.rpm, point: mc.point, load: mc.load, cv,
+    demo: state.source === 'demo', qualityKnown: r.qualityKnown && canMeasure() && !isStale() };
 }
-function effRpm() { const mc = machineById(state.machineId); return (mc && mc.rpm) || state.rpmManual || null; }
+async function verifyBaseline(mc, m) {
+  if (!MantisCondition.quality(m) || !m.rpm || !m.point || !m.load || m.vel < RUNNING_MM_S)
+    return toast(ct('لا يمكن اعتماد المرجع: يلزم قياس حقيقي مستقر وبجودة معروفة، وسرعة وحمل ونقطة تثبيت.', 'Reference needs stable real data with known quality, RPM, load and mounting point.'));
+  if (!await confirmDlg(ct('هل تؤكد بفحص مستقل أن المعدة سليمة وقت هذا القياس؟ سيُعتمد مرجعًا لهذه الظروف فقط.', 'Independently verified healthy at this measurement? Use as reference for these conditions only.'), t('set_base'))) return;
+  m.baselineVerified = true; mc.baselineId = m.id; saveDb();
+}
+function conditionPanel(m, mc, base) {
+  const a = MantisCondition.assess(m, base);
+  const box = h('div', { class: 'condition-panel', style: 'margin-top:16px;padding:14px;border:1px solid var(--border);border-radius:12px' });
+  const reasons = {
+    quality: ct('البيانات ناقصة أو غير مستقرة أو متشبعة أو قديمة؛ أعد القياس بتثبيت محكم.', 'Missing, unstable, clipped or stale data; check mounting and repeat.'),
+    stopped: ct('الاهتزاز منخفض؛ تأكد من التشغيل وملامسة الحساس. لا يعني ذلك أن المحرك سليم.', 'Low vibration: verify engine operation and mounting; this does not establish health.'),
+    reference: ct('يلزم مرجع لمعدة سليمة مؤكدة، مع RPM والحمل ونقطة التثبيت.', 'A verified healthy reference with RPM, load and mounting point is required.'),
+    conditions: ct('ظروف القياس لا تطابق المرجع: نفس النقطة والاتجاه والحمل، وسرعة ضمن ±5%.', 'Reference mismatch: match point/orientation and load, with RPM within ±5%.'),
+    relative: ct('مؤشر تجريبي للتغير في الاهتزاز مقارنة بالمرجع؛ ليس نسبة العمر المتبقي ولا اعتماد صلاحية تشغيل.', 'Experimental vibration condition index against reference; not remaining life or operating clearance.')
+  };
+  const actions = {
+    unknown: ct('استكمال البيانات وإعادة الفحص قبل تحديد أولوية الصيانة.', 'Complete the data and repeat before assigning maintenance priority.'),
+    stable: ct('لا زيادة واضحة في الاهتزاز؛ استمر بجولات الفحص وفق خطة المصنع.', 'No clear vibration rise; continue inspection under the OEM plan.'),
+    watch: ct('أعد القياس بنفس الظروف، وافحص قواعد المحرك والمثبتات إذا تكررت الزيادة.', 'Repeat in matched conditions; inspect engine mounts and fasteners if the rise repeats.'),
+    inspect: ct('رتّب فحصًا فنيًا قريبًا: القواعد والمثبتات والملحقات الدوارة، مع مراجعة الزيت والتبريد.', 'Arrange technical inspection: mounts, fasteners and rotating accessories; review oil and cooling.'),
+    urgent: ct('زيادة كبيرة عن المرجع؛ اطلب تقييم الفني المسؤول الآن لتحديد إجراءات التشغيل والفحص.', 'Large rise from reference: request the responsible technician’s assessment now for operating and inspection actions.')
+  };
+  const levelLabels = {
+    unknown: ct('التقييم غير مكتمل', 'Assessment pending'), stable: ct('لا زيادة واضحة', 'No clear rise'),
+    watch: ct('يحتاج متابعة', 'Monitor'), inspect: ct('يحتاج فحصًا فنيًا', 'Technical inspection'), urgent: ct('تقييم فني عاجل', 'Urgent technical review')
+  };
+  const severity = { unknown:'muted', stable:'good', watch:'warning', inspect:'serious', urgent:'critical' };
+  const score = h('span', {class:'condition-score num'}, (a.score == null ? '—' : a.score) + ' / 100');
+  box.append(h('div', {class:'condition-top'},
+    h('div', null, h('b', {class:'condition-title'}, ct('مؤشر حالة الاهتزاز', 'Vibration condition index')),
+      h('small', null, ct('مقارنة بمرجع المعدة السليم', 'Against the asset’s healthy reference'))), score));
+  box.append(chip(severity[a.level], a.score == null ? '?' : a.level === 'stable' ? '✓' : '!', levelLabels[a.level], true));
+  const meter = h('div', {class:'condition-meter'});
+  if (a.score != null) {
+    meter.setAttribute('role','meter'); meter.setAttribute('aria-valuemin','0'); meter.setAttribute('aria-valuemax','100');
+    meter.setAttribute('aria-valuenow',String(a.score)); meter.setAttribute('aria-label',ct('مؤشر حالة الاهتزاز','Vibration condition index'));
+    meter.append(h('span', {style:'width:'+a.score+'%;background:var(--'+severity[a.level]+')'}));
+  } else meter.classList.add('pending');
+  box.append(meter);
+  const instruction = m.demo
+    ? ct('أنت تستكشف ببيانات تجريبية. وصّل الجهاز وسجّل قياسًا حقيقيًا لتقييم معدتك.', 'You are exploring demo data. Connect the device and record a real inspection to assess your equipment.')
+    : a.score == null ? reasons[a.reason] : actions[a.level];
+  box.append(h('div', {class:'next-action'}, h('b',null,ct('الخطوة التالية','Next step')), h('p',null,instruction)));
+  const details = h('details', {class:'condition-details'}, h('summary',null,ct('كيف نقرأ هذه النتيجة؟','How to read this result')));
+  details.append(h('p',{class:'note'},reasons[a.reason]),
+    h('p',{class:'note'},ct('هذا مؤشر للاهتزاز، وليس صحة المحرك كاملة أو عمره المتبقي. التشخيص مبدئي ويحتاج تأكيد الفني.', 'This index describes vibration, not overall engine health or remaining life. Findings need technical confirmation.')),
+    h('p',{class:'note'},ct('موعد الإصلاح: غير متاح؛ يحتاج سجل تدهور وساعات تشغيل وحدود المصنع.', 'Repair date unavailable: needs degradation history, operating hours and OEM limits.')));
+  if (a.ratio != null) details.append(h('p',{class:'note'},ct('التغير عن المرجع: ','Change from reference: '), numEl(Math.round((a.ratio-1)*100)+'%')));
+  if (mc) details.append(h('p',{class:'note'},[m.point,m.load,m.rpm ? m.rpm+' RPM' : 'RPM —'].filter(Boolean).join(' · ')));
+  box.append(details);
+  return box;
+}
+
 function liveAnalysis(r) {
   const sp = state.spectrum, mc = machineById(state.machineId);
   const base = mc ? summaryOf(mc.id).base : null;
-  return analyse({ bands: sp && sp.bands, fs: sp && sp.fs, rpm: effRpm(), vel: r.vel, crest: r.crest, cls: state.isoClass, base: base ? base.vel : null });
+  return analyse({ bands: sp && sp.bands, fs: sp && sp.fs, rpm: effRpm(), vel: r.vel, crest: r.crest, cls: state.isoClass, heavy: !mc || mc.mode !== 'industrial', base: mc && MantisCondition.assess(liveConditionReading(r, mc), base).score != null ? base.vel : null });
 }
 function measAnalysis(m, mc, base) {
-  return analyse({ bands: m.spec, fs: m.fs, rpm: m.rpm || mc.rpm, vel: m.vel, crest: m.crest, cls: mc.cls, base: base && base !== m ? base.vel : null });
+  return analyse({ bands: m.spec, fs: m.fs, rpm: m.rpm || mc.rpm, vel: m.vel, crest: m.crest, cls: mc.cls, heavy: mc.mode !== 'industrial', base: MantisCondition.assess(m, base).score != null ? base.vel : null });
 }
 
 // ------------------------------------------------------------- render ---
@@ -1965,10 +2205,37 @@ function renderTabs() {
   b.textContent = n;
 }
 
+function renderWorkspace() {
+  $('#pageTitle').textContent = t('page_' + state.tab + '_title');
+  $('#pageSubtitle').textContent = t('page_' + state.tab + '_desc');
+  $('#contextTitle').textContent = t('tab_' + state.tab);
+  $('#workspaceDate').textContent = new Intl.DateTimeFormat(state.lang === 'ar' ? 'ar-SA' : 'en-GB', { day:'numeric', month:'long', year:'numeric', calendar:'gregory' }).format(new Date());
+  const metrics = [
+    ['metric_machines', db.machines.length, 'M4 20h16M6 20V6h12v14M9 10h6M9 14h6'],
+    ['metric_inspections', db.meas.length, 'M9 4h6v3H9zM8 5H6v16h12V5h-2M9 12l2 2 4-4M9 18h6'],
+    ['metric_reference', db.machines.filter(m => summaryOf(m.id).base).length, 'M12 3l8 4v6c0 4-8 8-8 8S4 17 4 13V7zM8 12l3 3 5-6']
+  ];
+  const signature = state.lang + '|' + db.rev;
+  if ($('#overview').dataset.signature !== signature) {
+    $('#overview').dataset.signature = signature;
+    $('#overview').replaceChildren(...metrics.map(([label,value,icon]) => h('div', {class:'overview-item'},
+      h('span', {class:'overview-icon','aria-hidden':'true'}, svgIcon(icon,20)),
+      h('div', null, h('small', null, t(label)), h('strong', {class:'num'}, String(value))),
+      h('span', {class:'metric-caption'}, t('metric_device')))));
+  }
+  const connected = canMeasure(), chosen = !!machineById(state.machineId);
+  for (const [id,done,active] of [['flowConnect',connected,!connected],['flowMachine',connected&&chosen,connected&&!chosen],['flowInspect',false,connected&&chosen]]) {
+    const el = $('#'+id); el.classList.toggle('done',done); el.classList.toggle('active',active);
+    if(active) el.setAttribute('aria-current','step'); else el.removeAttribute('aria-current');
+  }
+  $('#welcomeBenefits').hidden = state.readings.length > 0 || !!state.source;
+}
 function render() {
+  renderWorkspace();
   renderConn();
   renderTabs();
   renderLiveMini();
+  renderAiService();
   if (state.tab === 'live') renderLive();
   else if (state.tab === 'analysis') renderAnalysis();
   else if (state.tab === 'machines') renderMachines();
@@ -1987,6 +2254,7 @@ function renderLive() {
   renderMachineSel();
   renderInspect();
   renderTiles(r);
+  renderLiveAi();
 }
 
 function renderFirstReading() {
@@ -2011,7 +2279,13 @@ function renderHero(r) {
   const box = $('#zoneChip');
   box.textContent = '';
   box.append(zoneChip(z));
-  $('#zoneDesc').textContent = z ? t('zone' + STATUS[z].key + '_d') : '';
+  $('#zoneDesc').textContent = z ? t('zone' + STATUS[z].key + '_d') : ct('التقييم بمرجع سليم مماثل؛ لا تُستخدم حدود الآلات الصناعية للحكم على محرك المركبة.', 'Assessment uses a matched healthy reference; stationary-machine ISO limits do not rate vehicle engines.');
+  let conditionBox = $('#liveCondition');
+  if (!conditionBox) { conditionBox = h('div', { id: 'liveCondition' }); $('#heroCard').append(conditionBox); }
+  const selected = machineById(state.machineId);
+  $('#zoneChip').hidden = !selected || selected.mode !== 'industrial';
+  $('#zoneDesc').hidden = !selected || selected.mode !== 'industrial';
+  conditionBox.replaceChildren(conditionPanel(selected ? liveConditionReading(r, selected) : r, selected, selected ? summaryOf(selected.id).base : null));
   $('#velValue').textContent = fmt(r.vel, 2);
   $('#velUnit').textContent = t('u_mms');
   const mc = machineById(state.machineId);
@@ -2028,6 +2302,8 @@ function renderHero(r) {
   const lim = ISO[state.isoClass];
   const max = lim[2] * 1.45;
   const bar = $('#zoneBar');
+  bar.style.display = selected && selected.mode === 'industrial' ? '' : 'none';
+  $('#heroCard .class-row').style.display = selected && selected.mode === 'industrial' ? '' : 'none';
   bar.textContent = '';
   const track = h('div', { class: 'track' });
   const edges = [0, lim[0], lim[1], lim[2], max];
@@ -2090,6 +2366,11 @@ function buildInspectIdle(box, mc) {
     if (s.ch) last.append(' ', changeChip(s.ch, true));
   } else last.append(t('no_meas_yet'));
   box.append(last);
+  if (mc) {
+    box.append(h('div',{class:'inspection-context'},
+      h('p',null,[mc.point || ct('حدد نقطة التثبيت','Set mounting point'),mc.load || ct('حدد الحمل','Set load'),mc.rpm ? mc.rpm+' RPM' : ct('أدخل سرعة المحرك','Enter RPM')].join(' · ')),
+      h('button',{class:'linkbtn',onclick:()=>openMachineDialog(mc)},ct('تعديل ظروف التشغيل ←','Edit operating conditions →'))));
+  }
   const live = canMeasure();
   box.append(h('button', { class: 'btn primary rec', disabled: live ? null : '', onclick: startCapture },
     h('span', { class: 'rd', 'aria-hidden': 'true' }), t('record'), h('span', { class: 'dur num' }, '· ' + t('sec', { n: state.settings.dur }))));
@@ -2121,21 +2402,26 @@ function buildInspectResult(box) {
   const mc = machineById(m.machineId);
   if (!mc) { state.result = null; return; }
   const s = summaryOf(mc.id);
-  const z = zoneOf(m.vel, mc.cls);
+  const z = mc.mode === 'industrial' ? zoneOf(m.vel, mc.cls) : 0;
   box.append(h('div', { class: 'cap-head' }, h('b', null, t('res_title')), m.demo ? h('span', { class: 'tag demo' }, t('tag_demo')) : null));
   box.append(h('div', { class: 'res-fig' }, numEl(fmt(m.vel, 2), 'big'), h('span', { class: 'unit-s' }, t('u_mms'))));
   const chips = h('div', { class: 'chips' }, zoneChip(z, true, true));
-  const ch = s.base ? changeInfo(m.vel, s.base.vel) : null;
+  const ch = MantisCondition.assess(m, s.base).score != null ? changeInfo(m.vel, s.base.vel) : null;
   if (ch) chips.append(changeChip(ch, true));
   box.append(chips);
+  box.append(conditionPanel(m, mc, s.base));
+  if (MantisCondition.quality(m) && m.point && m.load && m.rpm && m.vel >= RUNNING_MM_S) {
+    box.append(h('label', { class: 'note', style: 'display:block;margin:12px 0' },
+      h('input', { type: 'checkbox', id: 'resBaseline' }),
+      ' ' + ct('أؤكد أن المعدة سليمة بفحص مستقل، وأعتمد هذا القياس مرجعًا لهذه السرعة والحمل ونقطة القياس.', 'Independently verified healthy: use this measurement as reference for this RPM, load and mounting point.')));
+  }
   if (!s.base) box.append(h('p', { class: 'warnline' }, t('res_first')));
   const warnIc = () => setStatusVars(h('span', { class: 'ic', 'aria-hidden': 'true' }, '!'), 'warning');
   if (m.vel < RUNNING_MM_S) box.append(h('p', { class: 'warnline' }, warnIc(), t('warn_stopped')));
   else if (m.cv > 0.25) box.append(h('p', { class: 'warnline' }, warnIc(), t('warn_unstable', { cv: ltr('±' + Math.round(m.cv * 100) + '%') })));
-  box.append(h('div', { class: 'subhead' }, t('hints')));
-  box.append(hintsList(measAnalysis(m, mc, s.base)));
   box.append(h('div', { class: 'field', style: 'margin:14px 0 0' }, h('label', { for: 'resNote' }, t('note')),
-    h('textarea', { id: 'resNote', rows: 2, maxlength: 300, placeholder: t('note_ph') })));
+    h('textarea', { id: 'resNote', rows: 2, maxlength: 300, placeholder: t('note_ph'), oninput: e => { m.note = e.target.value.trim().slice(0,300); } }, m.note || '')));
+  box.append(buildAiPanel(m,mc));
   box.append(h('div', { class: 'actions', style: 'margin-top:12px' },
     h('button', { class: 'btn primary', onclick: saveResult }, t('save')),
     h('button', { class: 'btn', onclick: () => { state.result = null; inspectSig = ''; scheduleRender(); } }, t('discard'))));
@@ -2167,8 +2453,10 @@ function renderTiles(r) {
     : tile(t('dom_freq'), null, '', r.vel == null ? '' : t('no_dom_sub'), null, { offText: r.vel == null ? '—' : t('no_dom') }));
   on.push(tile(t('acc'), r.arms == null ? null : fmt(r.arms, 1), t('u_mg'),
     r.apk == null ? '' : t('acc_sub', { apk: fmt(r.apk, 0) + ' ' + t('u_mg'), crest: fmt(r.crest, 1) }), sparkline(col('arms'))));
-  if (s.mlx && r.ir != null) on.push(tile(t('ir'), fmt(r.ir, 1), t('u_c'), t('ir_sub', { amb: fmt(r.ira, 1) + ' ' + t('u_c') }), sparkline(col('ir'))));
-  else off.push(tile(t('ir'), null, '', t('ir_hint'), null, { offText: t('ir_missing') }));
+  const health = isStale() || (state.conn !== 'live' && r.time && Date.now() - r.time > 1000) ? 'stale' : MantisTelemetry.thermalHealth(r);
+  const healthText = t('thermal_' + health);
+  if (s.mlx && r.ir != null && health === 'valid') on.push(tile(t('ir'), fmt(r.ir, 1), t('u_c'), t('ir_sub', { amb: fmt(r.ira, 1) + ' ' + t('u_c') }) + (r.ir_status != null ? ' · ' + healthText : ''), sparkline(col('ir'))));
+  else off.push(tile(t('ir'), null, '', healthText, null, { offText: t('ir_missing') }));
   // dB(A): meter spans 30-100; 85 dB(A) is the occupational hearing-protection limit
   const meter = r.snd == null ? null : Math.max(0, Math.min(100, ((r.snd - 30) / 70) * 100));
   const sndLevel = r.snd == null ? '' : t(r.snd < 45 ? 'snd_quiet' : r.snd < 65 ? 'snd_normal' : r.snd < 85 ? 'snd_loud' : 'snd_danger');
@@ -2198,7 +2486,7 @@ function renderAnalysis() {
   $('#btnUseDom').disabled = !(r.f && r.fv >= DOMINANT_MIN);
   $('#rpmNote').textContent = res.needRpm ? t('rpm_need') : res.lowRpm ? t('rpm_low') : '';
   $('#rpmNote').hidden = !(res.needRpm || res.lowRpm);
-  hintsList(res, $('#liveHints'));
+  renderAnalysisAi();
 }
 
 function renderRange() {
@@ -2563,11 +2851,12 @@ function buildMachineDetail(mc) {
     h('div', { class: 'value' }, value, unit ? h('span', { class: 'u' }, unit) : null), sub.length ? h('div', { class: 'sub' }, ...sub) : null));
   if (s.last) {
     stat(t('latest'), numEl(fmt(s.last.vel, 2)), t('u_mms'), zoneChip(s.z, true, true), h('span', null, agoText(s.last.time)));
-    stat(t('base'), numEl(fmt(s.base.vel, 2)), t('u_mms'), dateLabel(s.base.time));
+    stat(t('base'), numEl(fmt(s.base && s.base.vel, 2)), t('u_mms'), s.base ? dateLabel(s.base.time) : '—');
     stat(t('vs_base'), s.ch ? changeChip(s.ch) : h('span', { class: 'muted', style: 'font-size:15px;font-weight:500' }, '—'), null);
   }
   stat(t('meas_count'), numEl(String(s.list.length)), null);
   head.append(stats);
+  if (s.last) head.append(conditionPanel(s.last, mc, s.base));
   head.append(h('div', { class: 'card-actions' },
     h('button', { class: 'btn primary', onclick: () => { selectMachine(mc.id); go('live'); } }, h('span', { class: 'rd', style: 'width:10px;height:10px;border-radius:50%;background:var(--critical)' }), t('record_now')),
     s.last ? h('button', { class: 'btn', onclick: () => printReport(buildMachineReport(mc), mc.name) }, svgIcon(ICON.doc), t('report')) : null,
@@ -2579,32 +2868,28 @@ function buildMachineDetail(mc) {
       h('div', { class: 'card-head' }, h('div', null, h('h2', null, t('history')), h('p', null, s.list.length > 1 ? t('history_sub') : t('history_one')))));
     const chartBox = h('div', { class: 'chart', id: 'histChart' });
     bindLineHover(chartBox, 'hist', (p) => {
-      const ch = s.base && p !== s.base ? changeInfo(p.vel, s.base.vel) : null;
-      return dateTime(p.time) + ' · ' + STATUS[zoneOf(p.vel, mc.cls)].key + (ch ? ' · ' + (ch.r >= 0 ? '+' : '−') + Math.abs(Math.round(ch.r * 100)) + '%' : '');
+      const ch = s.base && p !== s.base && MantisCondition.assess(p, s.base).score != null ? changeInfo(p.vel, s.base.vel) : null;
+      return dateTime(p.time) + ' · ' + STATUS[(mc.mode === 'industrial' ? zoneOf(p.vel, mc.cls) : 0)].key + (ch ? ' · ' + (ch.r >= 0 ? '+' : '−') + Math.abs(Math.round(ch.r * 100)) + '%' : '');
     });
     hc.append(chartBox);
     box.append(hc);
 
-    const hintCard = h('section', { class: 'card' }, h('div', { class: 'card-head' }, h('div', null, h('h2', null, t('hints')), h('p', null, t('latest') + ' · ' + dateTime(s.last.time)))));
-    const res = measAnalysis(s.last, mc, s.base);
-    if (res.needRpm) hintCard.append(h('p', { class: 'note', style: 'margin:0 0 12px' }, t('rpm_need')));
-    hintCard.append(hintsList(res), h('p', { class: 'disclaimer' }, t('hints_disc')));
-    box.append(hintCard);
+    box.append(buildAiPanel(s.last,mc));
 
     const logCard = h('section', { class: 'card' }, h('div', { class: 'card-head' }, h('div', null, h('h2', null, t('measurements')))));
     const ul = h('ul', { class: 'mlog' });
     for (const x of s.list.slice().reverse()) {
       const isBase = s.base && x.id === s.base.id;
-      const ch = s.base && !isBase ? changeInfo(x.vel, s.base.vel) : null;
+      const ch = s.base && !isBase && MantisCondition.assess(x, s.base).score != null ? changeInfo(x.vel, s.base.vel) : null;
       const metaBits = [x.f != null ? qty(x.f, 1, 'u_hz') : null, x.ir != null ? 'IR ' + qty(x.ir, 1, 'u_c') : null,
         x.t != null ? qty(x.t, 1, 'u_c') : null, x.snd != null ? qty(x.snd, 0, 'u_db') : null, x.dur ? t('sec', { n: x.dur }) : null].filter(Boolean);
       ul.append(h('li', null,
         h('div', { class: 'top' }, h('span', null, dateTime(x.time)), isBase ? h('span', { class: 'tag' }, t('base')) : null, x.demo ? h('span', { class: 'tag demo' }, t('tag_demo')) : null),
-        h('div', { class: 'mid' }, h('b', null, numEl(fmt(x.vel, 2))), h('span', { class: 'unit-s' }, t('u_mms')), zoneChip(zoneOf(x.vel, mc.cls), true, true), ch ? changeChip(ch, true) : null),
+        h('div', { class: 'mid' }, h('b', null, numEl(fmt(x.vel, 2))), h('span', { class: 'unit-s' }, t('u_mms')), zoneChip((mc.mode === 'industrial' ? zoneOf(x.vel, mc.cls) : 0), true, true), ch ? changeChip(ch, true) : null),
         metaBits.length ? h('div', { class: 'meta' }, metaBits.join(' · ')) : null,
         x.note ? h('div', { class: 'notetext' }, x.note) : null,
         h('div', { class: 'acts' },
-          isBase ? null : h('button', { class: 'btn sm icon', title: t('set_base'), 'aria-label': t('set_base'), onclick: () => { mc.baselineId = x.id; saveDb(); } }, svgIcon(ICON.flag, 15)),
+          isBase ? null : h('button', { class: 'btn sm icon', title: t('set_base'), 'aria-label': t('set_base'), onclick: () => verifyBaseline(mc, x) }, svgIcon(ICON.flag, 15)),
           h('button', { class: 'btn sm icon danger', title: t('delete'), 'aria-label': t('delete'), onclick: () => deleteMeas(mc, x) }, svgIcon(ICON.trash, 15)))));
     }
     logCard.append(ul);
@@ -2651,7 +2936,7 @@ async function deleteMeas(mc, x) {
   db.meas = db.meas.filter((m) => m.id !== x.id);
   if (mc.baselineId === x.id) {
     const left = db.meas.filter((m) => m.machineId === mc.id).sort((a, b) => a.time - b.time);
-    mc.baselineId = left.length ? left[0].id : null;
+    mc.baselineId = null;
   }
   saveDb();
 }
@@ -2669,6 +2954,11 @@ function openMachineDialog(mc, cb) {
   for (let c = 1; c <= 4; c++) sel.append(h('option', { value: c }, t('cls' + c)));
   sel.value = String(mc ? mc.cls : state.isoClass);
   $('#fRpm').value = mc && mc.rpm ? mc.rpm : '';
+  $('#fEngineModel').value = mc && mc.makeModel || '';
+  $('#fEngineType').value = mc && mc.engineType || 'unknown';
+  $('#fMode').value = mc && mc.mode === 'industrial' ? 'industrial' : 'heavy';
+  $('#fPoint').value = mc && mc.point || '';
+  $('#fLoad').value = mc && mc.load || '';
   $('#fName').setCustomValidity('');
   $('#dlgMachine').showModal();
   if (!mc) setTimeout(() => $('#fName').focus(), 50);
@@ -2678,12 +2968,13 @@ $('#formMachine').addEventListener('submit', (e) => {
   const name = $('#fName').value.trim();
   if (!name) { $('#fName').setCustomValidity(t('name_req')); $('#fName').reportValidity(); return; }
   const rpm = parseInt($('#fRpm').value, 10);
-  const fields = { name: name.slice(0, 60), location: $('#fLoc').value.trim().slice(0, 60), cls: +$('#fCls').value, rpm: rpm >= 60 && rpm <= 30000 ? rpm : null };
+  const fields = { makeModel: $('#fEngineModel').value.trim().slice(0,120), engineType: $('#fEngineType').value, mode: $('#fMode').value, point: $('#fPoint').value.trim().slice(0,100), load: $('#fLoad').value.trim().slice(0,100), name: name.slice(0, 60), location: $('#fLoc').value.trim().slice(0, 60), cls: +$('#fCls').value, rpm: rpm >= 60 && rpm <= 30000 ? rpm : null };
   let mc = dlgMachineEdit;
   if (mc) Object.assign(mc, fields);
   else { mc = Object.assign({ id: uid(), created: Date.now(), baselineId: null }, fields); db.machines.push(mc); }
   if (state.machineId === mc.id && mc.cls !== state.isoClass) { state.isoClass = mc.cls; store.set('cls', mc.cls); sendCommand([1, mc.cls]); }
   if (!saveDb()) return;
+  if (state.machineId === mc.id) syncDeviceMode();
   $('#dlgMachine').close();
   const cb = dlgMachineCb;
   dlgMachineCb = null;
@@ -2752,6 +3043,11 @@ function renderInfo(r) {
   row(t('fs'), state.fs ? qty(state.fs, 1, 'u_hz') : '—');
   row(t('uptime'), numEl(fmtUptime(r.up)));
   row(t('packets'), numEl(fmtInt(state.packets)));
+  if (r.ir_status != null) {
+    row(t('diag_health'), t('thermal_' + MantisTelemetry.thermalHealth(r)));
+    row(t('diag_counters'), [r.ir_io_errors, r.ir_pec_errors, r.ir_range_errors].map(v => fmtInt(v || 0)).join(' / '));
+    row(t('diag_note'), '—');
+  }
   const ago = state.lastRx ? Math.round((Date.now() - state.lastRx) / 1000) : null;
   row(t('last'), ago == null ? '—' : ago < 120 ? t('ago', { n: ago }) : t('ago_m', { n: Math.round(ago / 60) }));
   const sens = h('div', { class: 'sensors' });
@@ -2813,15 +3109,15 @@ function exportCsv() {
 }
 function exportMeasCsv() {
   const cols = ['machine', 'location', 'iso_class', 'rpm', 'time', 'vel_mm_s', 'zone', 'change_vs_baseline_pct', 'baseline', 'vel_max_mm_s',
-    'acc_rms_mg', 'acc_peak_mg', 'crest', 'dom_freq_hz', 'axis', 'ir_c', 'internal_c', 'sound_dba', 'duration_s', 'readings', 'demo', 'note'];
+    'acc_rms_mg', 'acc_peak_mg', 'crest', 'dom_freq_hz', 'axis', 'ir_c', 'internal_c', 'sound_dba', 'duration_s', 'readings', 'demo', 'note', 'assessment_mode', 'mounting_point', 'load', 'quality_known', 'clipped', 'overrun', 'verified_healthy', 'condition_index', 'inspection_priority'];
   const rows = [];
   for (const mc of db.machines.slice().sort(byName)) {
     const s = summaryOf(mc.id);
     for (const x of s.list) {
-      const ch = s.base && x !== s.base ? changeInfo(x.vel, s.base.vel) : null;
-      rows.push([mc.name, mc.location, ['I', 'II', 'III', 'IV'][mc.cls - 1], x.rpm || mc.rpm, new Date(x.time).toISOString(), x.vel, STATUS[zoneOf(x.vel, mc.cls)].key,
+      const ch = s.base && x !== s.base && MantisCondition.assess(x, s.base).score != null ? changeInfo(x.vel, s.base.vel) : null;
+      rows.push([mc.name, mc.location, ['I', 'II', 'III', 'IV'][mc.cls - 1], x.rpm || mc.rpm, new Date(x.time).toISOString(), x.vel, STATUS[(mc.mode === 'industrial' ? zoneOf(x.vel, mc.cls) : 0)].key,
         ch ? Math.round(ch.r * 100) : '', s.base && s.base.id === x.id ? 'yes' : '', x.velMax, x.arms, x.apk, x.crest, x.f, x.axis == null ? '' : 'XYZ'[x.axis],
-        x.ir, x.t, x.snd, x.dur, x.n, x.demo ? 'yes' : '', x.note].map(csvCell).join(','));
+        x.ir, x.t, x.snd, x.dur, x.n, x.demo ? 'yes' : '', x.note, mc.mode || 'heavy', x.point, x.load, !!x.qualityKnown, !!x.clipped, !!x.overrun, !!x.baselineVerified, MantisCondition.assess(x,s.base).score, MantisCondition.assess(x,s.base).level].map(csvCell).join(','));
     }
   }
   download('mantis-measurements-' + stamp() + '.csv', '﻿' + cols.join(',') + '\n' + rows.join('\n') + '\n', 'text/csv;charset=utf-8');
@@ -2849,8 +3145,12 @@ function machineSummaryText(mc) {
   if (s.last) {
     lines.push(dateTime(s.last.time) + ': ' + fmt(s.last.vel, 2) + ' ' + t('u_mms') + ' · ' + zoneName(s.z));
     if (s.ch) lines.push(t('vs_base') + ': ' + fmt(s.base.vel, 2) + ' → ' + (s.ch.r >= 0 ? '+' : '−') + Math.abs(Math.round(s.ch.r * 100)) + '% (' + t(s.ch.key) + ')');
+    const a = MantisCondition.assess(s.last, s.base);
+    lines.push(ct('مؤشر حالة الاهتزاز: ', 'Vibration condition index: ') + (a.score == null ? '—' : a.score + '/100'));
+    lines.push(ct('موعد الإصلاح غير متاح؛ النتيجة فحص مبدئي.', 'Repair date unavailable; screening only.'));
     const res = measAnalysis(s.last, mc, s.base);
-    for (const it of res.items) lines.push('• ' + t(it.key + '_t', it.vars));
+    if (matchingAiReport(s.last,mc)) lines.push('AI / Groq: ' + s.last.ai.diagnosis.summary);
+    else lines.push(ct('لم يُحلّل هذا الفحص بالـAI بعد.','AI analysis is not available for this inspection.'));
   }
   return lines.join('\n');
 }
@@ -2860,7 +3160,7 @@ function routeSummaryText() {
   for (const mc of db.machines.slice().sort((a, b) => sums.get(b.id).rank - sums.get(a.id).rank || byName(a, b))) {
     const s = sums.get(mc.id);
     lines.push(s.last
-      ? '• ' + mc.name + ': ' + fmt(s.last.vel, 2) + ' ' + t('u_mms') + ' · ' + STATUS[s.z].key + ' ' + t('zone' + STATUS[s.z].key + '_t') +
+      ? '• ' + mc.name + ': ' + fmt(s.last.vel, 2) + ' ' + t('u_mms') + ' · ' + STATUS[s.z].key + ' ' + (s.z ? t('zone' + STATUS[s.z].key + '_t') : ct('تقييم نسبي / غير مصنف ISO', 'Relative assessment / not ISO classified')) +
         (s.ch ? ' · ' + (s.ch.r >= 0 ? '+' : '−') + Math.abs(Math.round(s.ch.r * 100)) + '%' : '') + ' · ' + dayLabel(s.last.time)
       : '• ' + mc.name + ': ' + t('not_measured'));
   }
@@ -2889,11 +3189,14 @@ function buildMachineReport(mc) {
   const kv = (label, value) => h('div', null, h('span', null, label), h('b', null, value));
   root.append(h('div', { class: 'kv' },
     kv(t('cls_short'), t('cls' + mc.cls)), kv(t('rpm'), mc.rpm ? numEl(mc.rpm + ' RPM') : '—'),
-    kv(t('latest'), velText(s.last.vel)), kv(t('base'), velText(s.base.vel))));
+    kv(t('latest'), velText(s.last.vel)), kv(t('base'), velText(s.base && s.base.vel))));
   const sum = h('section', null, h('h2', null, t('summary')));
   const chips = h('div', { class: 'chips' }, zoneChip(s.z), s.ch ? changeChip(s.ch) : null, h('span', { class: 'note' }, dateTime(s.last.time)));
-  sum.append(chips, h('div', { style: 'height:10px' }), hintsList(measAnalysis(s.last, mc, s.base)));
+  sum.append(chips, h('div', { style: 'height:10px' }), buildAiPanel(s.last,mc,{readOnly:true}));
   if (s.last.note) sum.append(h('p', null, t('note') + ': ' + s.last.note));
+  const assessment = conditionPanel(s.last, mc, s.base);
+  assessment.querySelector('details').open = true;
+  sum.append(assessment);
   root.append(sum);
   if (s.last.spec) {
     const res = measAnalysis(s.last, mc, s.base);
@@ -2903,8 +3206,8 @@ function buildMachineReport(mc) {
   const tb = h('table', null, h('thead', null, h('tr', null, ...['col_date', 'col_val', 'col_zone', 'col_change', 'col_f', 'col_ir', 'col_snd', 'col_note'].map((k) => h('th', null, t(k))))));
   const body = h('tbody');
   for (const x of s.list.slice(-30).reverse()) {
-    const ch = s.base && x.id !== s.base.id ? changeInfo(x.vel, s.base.vel) : null;
-    body.append(h('tr', null, h('td', null, dateTime(x.time)), h('td', null, numEl(fmt(x.vel, 2))), h('td', null, STATUS[zoneOf(x.vel, mc.cls)].key),
+    const ch = s.base && x.id !== s.base.id && MantisCondition.assess(x, s.base).score != null ? changeInfo(x.vel, s.base.vel) : null;
+    body.append(h('tr', null, h('td', null, dateTime(x.time)), h('td', null, numEl(fmt(x.vel, 2))), h('td', null, STATUS[(mc.mode === 'industrial' ? zoneOf(x.vel, mc.cls) : 0)].key),
       h('td', null, ch ? numEl((ch.r >= 0 ? '+' : '−') + Math.abs(Math.round(ch.r * 100)) + '%') : s.base && x.id === s.base.id ? t('base') : '—'),
       h('td', null, numEl(fmt(x.f, 1))), h('td', null, numEl(fmt(x.ir, 1))), h('td', null, numEl(fmt(x.snd, 0))), h('td', null, x.note || '')));
   }
@@ -2931,10 +3234,10 @@ function buildRouteReport() {
     const s = sums.get(mc.id);
     if (!s.last) { body.append(h('tr', null, h('td', null, mc.name), h('td', null, mc.location || ''), h('td', { colspan: 5 }, t('not_measured')))); continue; }
     const res = measAnalysis(s.last, mc, s.base);
-    const top = res.items.find((it) => it.key !== 'h_rise') || res.items[0];
+    const top = matchingAiReport(s.last,mc) ? s.last.ai.diagnosis.summary : ct('لم يُحلّل بالـAI','Not analyzed by AI');
     body.append(h('tr', null, h('td', null, mc.name), h('td', null, mc.location || ''), h('td', null, dateTime(s.last.time)),
       h('td', null, numEl(fmt(s.last.vel, 2))), h('td', null, zoneChip(s.z, true, true)),
-      h('td', null, s.ch ? changeChip(s.ch, true) : '—'), h('td', null, top ? t(top.key + '_t', top.vars) : '')));
+      h('td', null, s.ch ? changeChip(s.ch, true) : '—'), h('td', null, top)));
   }
   tb.append(body);
   root.append(h('section', null, h('h2', null, t('summary')), tb));
@@ -3043,7 +3346,7 @@ $('#isoClass').onchange = (e) => {
   if (mc) { mc.cls = state.isoClass; saveDb(); }
   state.reportedZone = zoneOf((state.readings[state.readings.length - 1] || {}).vel);
   addEvent('good', 'i', 'ev_cls', { clsN: state.isoClass });
-  sendCommand([1, state.isoClass]);
+  syncDeviceMode();
 };
 $('#machineSel').onchange = (e) => {
   const v = e.target.value;
@@ -3084,9 +3387,14 @@ for (const g of document.querySelectorAll('.seg[data-view]')) {
     scheduleRender();
   };
 }
+$('#btnAiStatus').onclick = loadAiStatus;
 $('#btnIdentify').onclick = () => { sendCommand([2]); toast(t('identify_sent')); };
 $('#btnExport').onclick = exportCsv;
 $('#btnExportMeas').onclick = exportMeasCsv;
+$('#btnDiagnostics').onclick = () => {
+  saveDiagnostics();
+  download('mantis-diagnostics-' + stamp() + '.json', JSON.stringify({ app: 'mantis', exported: new Date().toISOString(), info: state.info, transport_errors: state.transportErrors, readings: state.diagnostics }, null, 2), 'application/json');
+};
 $('#btnBackup').onclick = backup;
 $('#btnRestore').onclick = () => $('#fileRestore').click();
 $('#fileRestore').onchange = (e) => { const f = e.target.files[0]; e.target.value = ''; if (f) restore(f); };
@@ -3119,6 +3427,9 @@ applyTheme();
 applyLang();
 route();
 autoConnect();
+loadAiStatus();
 </script>
+<script src="insight.js"></script>
+<script src="demo-lab.js"></script>
 </body>
 </html>

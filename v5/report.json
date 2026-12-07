@@ -1,0 +1,31 @@
+{
+  "A_BODY": {
+    "size_mm": [
+      100.25,
+      104.84,
+      62.02
+    ],
+    "volume_cm3": 135.5
+  },
+  "B_TRAY": {
+    "size_mm": [
+      91.0,
+      70.0,
+      5.5
+    ],
+    "volume_cm3": 13.2
+  },
+  "C_LID": {
+    "size_mm": [
+      99.0,
+      99.0,
+      31.99
+    ],
+    "volume_cm3": 77.0
+  },
+  "interference_mm3": {
+    "body_lid": 0,
+    "body_tray": 0,
+    "tray_lid": 0
+  }
+}
