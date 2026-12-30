@@ -13,19 +13,15 @@ machine's internals, and streams the results live to a phone or computer over Bl
 
 | Folder | Contents |
 |---|---|
-| [`app/`](app/) | Web dashboard (Web Bluetooth / Web Serial). It is deployed to GitHub Pages on every push |
+| [`app/`](app/) | Mobile web app (Web Bluetooth). It is deployed to GitHub Pages on every push |
 | [`firmware/MANTIS/`](firmware/MANTIS/) | Arduino firmware |
 | [`mantis_enclosure.scad`](mantis_enclosure.scad) | Parametric OpenSCAD enclosure (FDM) |
 | [`stl/`](stl/) | Ready-to-print top and bottom shells |
 | [`preview/`](preview/) | Renders: internal layout, exploded view, sides, machine face, section |
 
-## Groq AI inspection analysis
-
-Potential faults now come from Groq analysis of a captured real inspection, with evidence, qualitative confidence and specific inspection checks. Local calculations remain separate. Configure `GROQ_API_KEY` on the local Node server; no key or fabricated fallback diagnosis is shipped to the browser. See [AI setup guide](AI_SETUP_AR.md).
-
 ## Vehicle engines and heavy equipment (firmware 1.3.0)
 
-Vehicle mode is the default. It uses an independently verified healthy reference with matched RPM, load and mounting point instead of assigning stationary-machine ISO zones to vehicle engines. The dashboard shows an experimental vibration condition index, inspection priorities and low-confidence inspection guidance. It does not predict a repair date or remaining engine life. References and assessments live in the browser; the device alone does not diagnose faults. USB reports clipping and quality support; BLE adds clipping/support flag bits without changing packet length. See [Arabic operating guide](HEAVY_ENGINE_AR.md) for setup, limitations and the H0/H1 mode commands.
+Vehicle mode is the firmware default: the device sends no ISO zone. The app compares engines and generators only with their own healthy check, never with stationary-machine limits.
 
 ## What it measures
 
@@ -86,20 +82,9 @@ The board dimensions in the file come from the Nano 33 BLE Sense **Rev2** datash
 footprint and mounting holes, but check the microphone port position (`mic_from_usb_end`) against your
 board before printing the lid.
 
-## Dashboard
+## App
 
-Open https://sl11k.github.io/mantis/ in Chrome or Edge (desktop or Android), or in Bluefy on iPhone.
-Then press **Connect Bluetooth** and pick **MANTIS**. It can be added to the home screen and works
-offline after the first visit. For USB or local development, run `node app/serve.js` and open
-http://localhost:8765. See [`app/README.md`](app/README.md).
-
-Beyond the live view it is an inspection log: add each machine (name, location, ISO class, RPM),
-record a steady 10–30 s measurement for it, and the app compares every measurement against that
-machine's baseline, flags rises of 25 % or more, gives spectrum-based fault hints, and prints a PDF
-report per machine or for the whole route. Data stays on the device; back it up from the Device tab.
-
-After live data arrives, press **Create first reading** to save the next real measurement on this
-browser. The completion summary remains after a page reload. Demo data cannot create it.
+A simple Arabic mobile app: attach the device, wait about 15 seconds, and get one answer (fine, watch it, or needs a technician). It keeps a list of machines, remembers each one's healthy state, and shows live readings. Open it in Chrome on Android or desktop, or in Bluefy on iPhone. It connects over Bluetooth only. See [`app/README.md`](app/README.md) for local use and the verdict rules.
 
 ## Reliability update 1.2.0
 
@@ -114,7 +99,7 @@ browser. The completion summary remains after a page reload. Demo data cannot cr
 Validation:
 
 ```powershell
-node --test tests/telemetry.test.cjs
+node --test tests/core.test.cjs
 python tests/hardware_smoke.py --port COM7 --seconds 60 --output hardware-smoke.json
 ```
 
